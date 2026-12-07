@@ -1,4 +1,4 @@
-                                                                        # NeuroBloom 🧠
+# NeuroBloom 🧠
 ### Intelligent Child Development, Clinical Coordination & Cognitive Engagement Platform
 
 <p align="center">
