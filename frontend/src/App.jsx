@@ -1,4 +1,4 @@
-
+﻿
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity,
@@ -43,6 +43,7 @@ import {
   supabase,
 } from './lib'
 import './App.css'
+import { GameLibrary, CareHub } from './FeatureHub'
 
 const roleNames = {
   child: 'Child',
@@ -57,6 +58,7 @@ const navigation = {
     { id: 'activities', label: 'Activities', icon: Gamepad2 },
     { id: 'progress', label: 'My progress', icon: BarChart3 },
     { id: 'assistant', label: 'AI companion', icon: Sparkles },
+    { id: 'resources', label: 'Help & resources', icon: BookOpen },
   ],
   parent: [
     { id: 'home', label: 'Overview', icon: Home },
@@ -81,9 +83,9 @@ const navigation = {
 
 const safeArray = (value) => {
   if (Array.isArray(value)) return value
-  if (Array.isArray(value?.items)) return value.items
-  if (Array.isArray(value?.data)) return value.data
-  if (Array.isArray(value?.results)) return value.results
+  for (const key of ['items', 'data', 'results', 'activities', 'children', 'users']) {
+    if (Array.isArray(value?.[key])) return value[key]
+  }
   return []
 }
 
@@ -144,6 +146,7 @@ function App() {
 
       if (dashboardResult.status === 'fulfilled') {
         setDashboard(dashboardResult.value || {})
+        setChildren(safeArray(dashboardResult.value?.children))
       }
 
       if (activitiesResult.status === 'fulfilled') {
@@ -362,7 +365,7 @@ function App() {
           {refreshing && (
             <div className="refresh-indicator">
               <LoaderCircle size={15} className="spin" />
-              Updating your workspace…
+              Updating your workspaceâ€¦
             </div>
           )}
 
@@ -384,9 +387,16 @@ function App() {
               activities={activities}
               onComplete={async (activity) => {
                 try {
+                  const childId = children[0]?.id
+                  if (!childId) {
+                    throw new Error('No child profile is linked to this account. Ask your administrator to create or link a child profile.')
+                  }
                   await api.saveSession({
-                    activity_id: activity.id,
-                    completed: true,
+                    child_id: childId,
+                    activity_id: activity.id || null,
+                    score: activity.score,
+                    duration_seconds: activity.duration_seconds,
+                    feedback: activity.feedback,
                   })
                   setError('')
                   await loadWorkspace()
@@ -416,13 +426,13 @@ function App() {
 
           {page === 'assistant' && <Assistant role={role} />}
 
-          {page === 'resources' && <Resources />}
+          {page === 'resources' && <Resources role={role} />}
 
           {page === 'users' && <UsersPage users={users} />}
 
           <footer className="page-footer">
-            <span>© {new Date().getFullYear()} NeuroBloom</span>
-            <span>Care • Growth • Connection</span>
+            <span>Â© {new Date().getFullYear()} NeuroBloom</span>
+            <span>Care â€¢ Growth â€¢ Connection</span>
           </footer>
         </div>
       </main>
@@ -436,7 +446,7 @@ function LoadingScreen() {
       <div className="brand-mark"><Brain size={29} /></div>
       <strong>neurobloom</strong>
       <LoaderCircle className="spin" size={23} />
-      <span>Preparing your space…</span>
+      <span>Preparing your spaceâ€¦</span>
     </div>
   )
 }
@@ -504,7 +514,7 @@ function AuthScreen({ onAuthenticated }) {
 
         <div className="auth-decoration decoration-one" />
         <div className="auth-decoration decoration-two" />
-        <span className="auth-bottom-note">Care • Growth • Connection</span>
+        <span className="auth-bottom-note">Care â€¢ Growth â€¢ Connection</span>
       </section>
 
       <section className="auth-panel">
@@ -561,7 +571,7 @@ function AuthScreen({ onAuthenticated }) {
 
             <button className="primary-button auth-submit" disabled={busy}>
               {busy ? <LoaderCircle className="spin" size={18} /> : null}
-              {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+              {busy ? 'Please waitâ€¦' : mode === 'login' ? 'Sign in' : 'Create account'}
               {!busy && <ArrowRight size={18} />}
             </button>
           </form>
@@ -603,13 +613,13 @@ function Dashboard({
   const statCards = role === 'child'
     ? [
         { label: 'Activities available', value: activities.length, icon: Gamepad2 },
-        { label: 'Completed sessions', value: stats.completed_sessions ?? stats.sessions_completed ?? '—', icon: CheckCircle2 },
-        { label: 'Learning minutes', value: stats.total_minutes ?? '—', icon: Clock3 },
+        { label: 'Completed sessions', value: stats.completed_sessions ?? stats.sessions_completed ?? 'â€”', icon: CheckCircle2 },
+        { label: 'Learning minutes', value: stats.total_minutes ?? 'â€”', icon: Clock3 },
       ]
     : role === 'parent' || role === 'therapist'
       ? [
           { label: 'Children connected', value: childrenList.length, icon: Users },
-          { label: 'Completed sessions', value: stats.completed_sessions ?? '—', icon: CheckCircle2 },
+          { label: 'Completed sessions', value: stats.completed_sessions ?? 'â€”', icon: CheckCircle2 },
           { label: 'Activities available', value: activities.length, icon: Activity },
         ]
       : [
@@ -810,10 +820,12 @@ function QuickCard({ icon: Icon, title, description, action, onClick }) {
 }
 
 function Activities({ activities, onComplete }) {
+  return <GameLibrary activities={activities} onComplete={onComplete} />
+  /* Legacy activity listing retained below for reference. */
   return (
     <div className="page-stack">
       <PageHeading
-        eyebrow="PLAY • LEARN • GROW"
+        eyebrow="PLAY â€¢ LEARN â€¢ GROW"
         title="Explore activities"
         description="Choose an activity and take it at your own pace."
       />
@@ -882,7 +894,7 @@ function ActivityCard({ activity, onComplete, compact = false }) {
             : completed
               ? <CheckCircle2 size={17} />
               : <Play size={17} />}
-          {busy ? 'Saving…' : completed ? 'Session saved' : 'Complete activity'}
+          {busy ? 'Savingâ€¦' : completed ? 'Session saved' : 'Complete activity'}
         </button>
       )}
     </article>
@@ -905,8 +917,8 @@ function ChildrenPage({ role, childrenList, onOpenChild }) {
               key={child.id || index}
               onClick={() => onOpenChild(child)}
             >
-              <div className="person-avatar">{(child.name || child.full_name || 'C').charAt(0)}</div>
-              <h3>{child.name || child.full_name || 'Child profile'}</h3>
+              <div className="person-avatar">{(child.display_name || child.name || child.full_name || 'C').charAt(0)}</div>
+              <h3>{child.display_name || child.name || child.full_name || 'Child profile'}</h3>
               <p>{child.age ? `${child.age} years old` : child.email || 'Profile connected'}</p>
               <span>View progress <ArrowRight size={15} /></span>
             </button>
@@ -924,8 +936,8 @@ function ChildrenPage({ role, childrenList, onOpenChild }) {
 }
 
 function ProgressPage({ role, progress, selectedChild, dashboard }) {
-  const data = progress?.history || progress?.weekly_progress || progress?.data || []
-  const chartData = Array.isArray(data) ? data : []
+  const data = progress?.history || progress?.weekly_progress || progress?.data || progress?.sessions || []
+  const chartData = Array.isArray(data) ? data.map(item => ({ date: item.date || item.completed_at?.slice(0, 10) || '', value: item.value ?? item.score ?? 0 })) : []
   const summary = progress?.summary || progress?.stats || {}
 
   return (
@@ -942,17 +954,17 @@ function ProgressPage({ role, progress, selectedChild, dashboard }) {
         <StatCard
           icon={CheckCircle2}
           label="Completed sessions"
-          value={summary.completed_sessions ?? progress?.completed_sessions ?? '—'}
+          value={summary.completed_sessions ?? progress?.completed_sessions ?? 'â€”'}
         />
         <StatCard
           icon={Clock3}
           label="Time spent"
-          value={summary.total_minutes != null ? `${summary.total_minutes} min` : '—'}
+          value={summary.total_minutes != null ? `${summary.total_minutes} min` : 'â€”'}
         />
         <StatCard
           icon={Activity}
           label="Activities"
-          value={summary.activities_count ?? progress?.activities_count ?? '—'}
+          value={summary.activities_count ?? progress?.activities_count ?? 'â€”'}
         />
       </div>
 
@@ -1025,7 +1037,7 @@ function Assistant({ role }) {
     setResponse('')
 
     try {
-      const result = await api.recommend({ prompt: prompt.trim() })
+      const result = await api.recommend({ goal: prompt.trim(), category: 'general' })
       const answer =
         result?.recommendation ||
         result?.response ||
@@ -1067,7 +1079,7 @@ function Assistant({ role }) {
             placeholder={
               role === 'child'
                 ? 'What would be a fun activity to try?'
-                : 'Describe the learning goal or activity you would like ideas for…'
+                : 'Describe the learning goal or activity you would like ideas forâ€¦'
             }
             rows={4}
           />
@@ -1075,7 +1087,7 @@ function Assistant({ role }) {
             <span>AI suggestions are supportive ideas, not clinical diagnoses.</span>
             <button className="primary-button" disabled={busy || !prompt.trim()}>
               {busy ? <LoaderCircle className="spin" size={17} /> : <Send size={17} />}
-              {busy ? 'Thinking…' : 'Ask NeuroBloom'}
+              {busy ? 'Thinkingâ€¦' : 'Ask NeuroBloom'}
             </button>
           </div>
         </form>
@@ -1096,7 +1108,9 @@ function Assistant({ role }) {
   )
 }
 
-function Resources() {
+function Resources({ role }) {
+  return <CareHub role={role} />
+  /* Legacy resource cards retained below for reference. */
   const resources = [
     {
       icon: Heart,
@@ -1161,9 +1175,9 @@ function UsersPage({ users }) {
               <tbody>
                 {users.map((user, index) => (
                   <tr key={user.id || index}>
-                    <td>{user.full_name || user.name || '—'}</td>
-                    <td>{user.email || '—'}</td>
-                    <td><span className="category-pill">{user.role || '—'}</span></td>
+                    <td>{user.full_name || user.name || 'â€”'}</td>
+                    <td>{user.email || 'â€”'}</td>
+                    <td><span className="category-pill">{user.role || 'â€”'}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -1182,7 +1196,7 @@ function UsersPage({ users }) {
 }
 
 function PersonRow({ person, onClick }) {
-  const name = person.name || person.full_name || person.email || 'Profile'
+  const name = person.display_name || person.name || person.full_name || person.email || 'Profile'
   return (
     <button className="person-row" onClick={onClick}>
       <div className="person-avatar small">{name.charAt(0).toUpperCase()}</div>
@@ -1216,3 +1230,4 @@ function EmptyState({ icon: Icon, title, text }) {
 }
 
 export default App
+
