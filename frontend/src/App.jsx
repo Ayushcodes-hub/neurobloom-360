@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
   Activity, ShieldCheck, Users, ClipboardList, Gamepad2, CalendarDays,
@@ -82,10 +82,18 @@ const navigation = [
 ]
 
 const adminNavigation = [
+  { id: 'admin-patients', label: 'Register and assign patients', icon: Plus },
   { id: 'admin-doctors', label: 'Doctor verification', icon: ShieldCheck },
   { id: 'admin-users', label: 'User management', icon: Users },
   { id: 'admin-audit', label: 'Audit logs', icon: Shield },
   { id: 'admin-games', label: 'Game catalogue control', icon: Settings }
+]
+
+const parentNavigation = [
+  { id: 'overview', label: 'Family overview', icon: Activity },
+  { id: 'patients', label: 'My children', icon: Users },
+  { id: 'games', label: 'Activity catalogue', icon: Gamepad2 },
+  { id: 'resources', label: 'Resources', icon: BookOpen }
 ]
 
 const emptyForm = {
@@ -124,6 +132,12 @@ function App() {
   const [doctorVerifications, setDoctorVerifications] = useState([])
   const [users, setUsers] = useState([])
   const [auditLogs, setAuditLogs] = useState([])
+  const [verifiedDoctors, setVerifiedDoctors] = useState([])
+  const [parentAccounts, setParentAccounts] = useState([])
+  const [patientForm, setPatientForm] = useState({
+    display_name: '', date_of_birth: '', sex: '', notes: '',
+    guardian_id: '', doctor_id: ''
+  })
   const [search, setSearch] = useState('')
   const [selectedPatient, setSelectedPatient] = useState('')
   const [selectedGame, setSelectedGame] = useState('')
@@ -154,6 +168,7 @@ function App() {
 
   const isAdmin = profile?.role === 'administrator'
   const isDoctor = profile?.role === 'doctor'
+  const isParent = profile?.role === 'parent'
   const isActive = profile?.account_status === 'active'
 
   useEffect(() => {
@@ -192,7 +207,7 @@ function App() {
   }, [session?.user?.id])
 
   useEffect(() => {
-    if (profile && isActive && (isDoctor || isAdmin)) loadWorkspace()
+    if (profile && isActive) loadWorkspace()
   }, [profile?.id, profile?.account_status, profile?.role])
 
   async function loadProfile() {
@@ -234,15 +249,17 @@ function App() {
       ['referrals', () => supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(100)]
     ]
 
+    tasks.push(
+      ['patients', () => supabase.from('children').select('*').order('created_at', { ascending: false }).limit(200)]
+    )
+
     if (isAdmin) {
       tasks.push(
         ['users', () => supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(200)],
         ['doctorVerifications', () => supabase.from('doctor_verifications').select('*').order('created_at', { ascending: false })],
-        ['auditLogs', () => supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200)]
-      )
-    } else {
-      tasks.push(
-        ['patients', () => supabase.from('children').select('*').order('created_at', { ascending: false }).limit(200)]
+        ['auditLogs', () => supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200)],
+        ['parentAccounts', () => supabase.from('profiles').select('id, full_name, email').eq('role', 'parent').eq('account_status', 'active').order('full_name')],
+        ['verifiedDoctors', () => supabase.from('profiles').select('id, full_name, email').eq('role', 'doctor').eq('account_status', 'active').order('full_name')]
       )
     }
 
@@ -263,7 +280,8 @@ function App() {
         prescriptions: setPrescriptions, assignments: setAssignments,
         referrals: setReferrals, users: setUsers,
         doctorVerifications: setDoctorVerifications,
-        auditLogs: setAuditLogs, patients: setPatients
+        auditLogs: setAuditLogs, patients: setPatients,
+        parentAccounts: setParentAccounts, verifiedDoctors: setVerifiedDoctors
       }
       setters[key]?.(result.data ?? [])
     }
@@ -412,6 +430,85 @@ function App() {
     }
 
     setBusy(false)
+  }
+
+  async function registerPatient(event) {
+    event.preventDefault()
+    if (!patientForm.display_name.trim() || !patientForm.guardian_id) {
+      setMessage("Enter the child's name and select a parent or guardian.")
+      return
+    }
+
+    setBusy(true)
+    setMessage('')
+
+    try {
+      const { data: child, error: childError } = await supabase
+        .from('children')
+        .insert({
+          display_name: patientForm.display_name.trim(),
+          date_of_birth: patientForm.date_of_birth || null,
+          sex: patientForm.sex || null,
+          notes: patientForm.notes.trim() || null,
+          created_by: session.user.id
+        })
+        .select()
+        .single()
+
+      if (childError) throw childError
+
+      const { error: guardianError } = await supabase
+        .from('guardian_children')
+        .insert({
+          guardian_id: patientForm.guardian_id,
+          child_id: child.id,
+          relationship: 'parent',
+          is_primary: true
+        })
+
+      if (guardianError) {
+        setMessage('Patient created with ID ' + child.patient_code +
+          ', but guardian linking failed: ' + guardianError.message +
+          '. Do not register the child again; correct the guardian link.')
+        await loadWorkspace()
+        return
+      }
+
+      if (patientForm.doctor_id) {
+        const { error: assignmentError } = await supabase
+          .from('doctor_assignments')
+          .insert({
+            doctor_id: patientForm.doctor_id,
+            child_id: child.id,
+            assigned_by: session.user.id,
+            status: 'active'
+          })
+
+        if (assignmentError) {
+          setMessage('Patient and guardian registered. Doctor assignment failed: ' +
+            assignmentError.message + '. Patient ID: ' + child.patient_code)
+          await loadWorkspace()
+          return
+        }
+      }
+
+      await audit('patient_registered', 'children', child.id, {
+        patient_code: child.patient_code,
+        guardian_id: patientForm.guardian_id,
+        doctor_id: patientForm.doctor_id || null
+      })
+
+      setPatientForm({
+        display_name: '', date_of_birth: '', sex: '', notes: '',
+        guardian_id: '', doctor_id: ''
+      })
+      setMessage('Patient registered successfully. Patient ID: ' + child.patient_code)
+      await loadWorkspace()
+    } catch (error) {
+      setMessage('Patient registration failed: ' + error.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function signOut() {
@@ -740,7 +837,7 @@ function App() {
     )
   }
 
-  if (loading) return <div className="loading-screen"><Activity className="spin" /> Loading NeuroBloom…</div>
+  if (loading) return <div className="loading-screen"><Activity className="spin" /> Loading NeuroBloomâ€¦</div>
 
   if (!session) {
     return (
@@ -774,7 +871,7 @@ function App() {
           <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></label>
           {authError && <div className="notice">{authError}</div>}
           <button className="primary full" disabled={busy}>
-            {busy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Register'}
+            {busy ? 'Please waitâ€¦' : authMode === 'login' ? 'Sign in' : 'Register'}
           </button>
           <button type="button" className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError('') }}>
             {authMode === 'login' ? 'Create an account' : 'Back to sign in'}
@@ -791,7 +888,7 @@ function App() {
   }
 
   if (!profile) {
-    return <div className="loading-screen"><ShieldCheck /> Checking account permissions… {authError}</div>
+    return <div className="loading-screen"><ShieldCheck /> Checking account permissionsâ€¦ {authError}</div>
   }
 
   if (!isActive) {
@@ -806,7 +903,7 @@ function App() {
     )
   }
 
-  if (!isDoctor && !isAdmin) {
+  if (profile.role === 'doctor' && !isDoctor) {
     return (
       <main className="auth-screen">
         <section className="auth-brand">
@@ -859,7 +956,7 @@ function App() {
             {authError && <div className="notice">{authError}</div>}
 
             <button className="primary full" disabled={busy}>
-              {busy ? 'Submitting…' : 'Submit Doctor verification'}
+              {busy ? 'Submittingâ€¦' : 'Submit Doctor verification'}
             </button>
           </form>
 
@@ -873,7 +970,7 @@ function App() {
 
   const currentNavigation = isAdmin
     ? [{ id: 'overview', label: 'Overview', icon: Activity }, ...adminNavigation, { id: 'resources', label: 'Clinical resources', icon: BookOpen }]
-    : navigation
+    : isParent ? parentNavigation : navigation
 
   const count = value => Number(value || 0)
 
@@ -975,6 +1072,27 @@ function App() {
           </section>
         )}
 
+        {page === 'patients' && isParent && (
+          <section className="page-content">
+            <div className="section-toolbar">
+              <div><h2>My children</h2><p>Children linked to your parent or guardian account.</p></div>
+            </div>
+            <div className="panel table-panel">
+              <table><thead><tr><th>Child</th><th>Patient ID</th><th>Date of birth</th><th>Registered</th></tr></thead>
+                <tbody>
+                  {patients.map(p => <tr key={p.id}>
+                    <td><strong>{p.display_name}</strong></td>
+                    <td><code>{p.patient_code}</code></td>
+                    <td>{p.date_of_birth || 'Not provided'}</td>
+                    <td>{p.created_at ? new Date(p.created_at).toLocaleDateString() : '?'}</td>
+                  </tr>)}
+                  {!patients.length && <tr><td colSpan="4" className="empty-cell">No children are linked to your account yet. Contact the NeuroBloom administrator.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {page === 'patients' && isDoctor && (
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Assigned patients</h2><p>Patients accessible through your verified doctor assignment.</p></div><div className="search-box"><Search size={17} /><input placeholder="Search name or patient ID" value={search} onChange={e => setSearch(e.target.value)} /></div></div>
@@ -989,7 +1107,7 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Clinical assessment</h2><p>Document clinician observations and assessment. Saving creates a draft.</p></div></div>
             <form className="panel form-panel" onSubmit={submitAssessment}>
-              <label>Patient<select required value={clinicalForm.child_id} onChange={e => setClinicalForm({ ...clinicalForm, child_id: e.target.value })}><option value="">Select assigned patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={clinicalForm.child_id} onChange={e => setClinicalForm({ ...clinicalForm, child_id: e.target.value })}><option value="">Select assigned patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
               <label>Presenting history<textarea value={clinicalForm.presenting_history} onChange={e => setClinicalForm({ ...clinicalForm, presenting_history: e.target.value })} /></label>
               <label>Developmental history<textarea value={clinicalForm.developmental_history} onChange={e => setClinicalForm({ ...clinicalForm, developmental_history: e.target.value })} /></label>
               <label>Examination notes<textarea value={clinicalForm.examination_notes} onChange={e => setClinicalForm({ ...clinicalForm, examination_notes: e.target.value })} /></label>
@@ -1008,7 +1126,7 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Care plans</h2><p>Create a clinician-authored care plan for an assigned patient.</p></div></div>
             <form className="panel form-panel" onSubmit={submitCarePlan}>
-              <label>Patient<select required value={planForm.child_id} onChange={e => setPlanForm({ ...planForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={planForm.child_id} onChange={e => setPlanForm({ ...planForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
               <label>Plan title<input required value={planForm.title} onChange={e => setPlanForm({ ...planForm, title: e.target.value })} /></label>
               <label>Clinical instructions and goals<textarea required value={planForm.instructions} onChange={e => setPlanForm({ ...planForm, instructions: e.target.value })} /></label>
               <div className="form-row"><label>Start date<input type="date" value={planForm.start_date} onChange={e => setPlanForm({ ...planForm, start_date: e.target.value })} /></label><label>Review date<input type="date" value={planForm.review_date} onChange={e => setPlanForm({ ...planForm, review_date: e.target.value })} /></label></div>
@@ -1023,7 +1141,7 @@ function App() {
             <div className="notice warning"><AlertTriangle size={18} /> Medication information must be entered and verified by the treating clinician. NeuroBloom does not recommend drugs or calculate doses.</div>
             <form className="panel form-panel" onSubmit={submitPrescription}>
               <h3>Prescription authoring</h3>
-              <label>Patient<select required value={prescriptionForm.child_id} onChange={e => setPrescriptionForm({ ...prescriptionForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={prescriptionForm.child_id} onChange={e => setPrescriptionForm({ ...prescriptionForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
               <label>Prescription type<select value={prescriptionForm.prescription_type} onChange={e => setPrescriptionForm({ ...prescriptionForm, prescription_type: e.target.value })}><option value="activity">Activity</option><option value="therapy">Therapy</option><option value="medication">Medication</option><option value="other">Other</option></select></label>
               <label>Title<input required value={prescriptionForm.title} onChange={e => setPrescriptionForm({ ...prescriptionForm, title: e.target.value })} /></label>
               {prescriptionForm.prescription_type === 'medication' && <>
@@ -1041,7 +1159,7 @@ function App() {
         {page === 'games' && (
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Published game catalogue</h2><p>Starter educational cognitive activities. Not validated treatments or diagnostic instruments.</p></div><span className="status-chip">{games.length} published</span></div>
-            <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? '—'}–{g.age_max_months ?? '—'} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || 'Use adult supervision and adapt to the child’s needs.'}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: g.id }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
+            <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? 'â€”'}â€“{g.age_max_months ?? 'â€”'} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || 'Use adult supervision and adapt to the childâ€™s needs.'}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: g.id }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
           </section>
         )}
 
@@ -1049,8 +1167,8 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Prescribe game activities</h2><p>Assign an activity to a patient under your verified care.</p></div></div>
             <form className="panel form-panel" onSubmit={submitAssignment}>
-              <label>Patient<select required value={assignmentForm.child_id} onChange={e => setAssignmentForm({ ...assignmentForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
-              <label>Published game<select required value={assignmentForm.game_id} onChange={e => setAssignmentForm({ ...assignmentForm, game_id: e.target.value })}><option value="">Select activity</option>{games.map(g => <option key={g.id} value={g.id}>{g.game_code} — {g.name} ({g.skill_category})</option>)}</select></label>
+              <label>Patient<select required value={assignmentForm.child_id} onChange={e => setAssignmentForm({ ...assignmentForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Published game<select required value={assignmentForm.game_id} onChange={e => setAssignmentForm({ ...assignmentForm, game_id: e.target.value })}><option value="">Select activity</option>{games.map(g => <option key={g.id} value={g.id}>{g.game_code} â€” {g.name} ({g.skill_category})</option>)}</select></label>
               <label>Care plan (optional)<select value={assignmentForm.care_plan_id} onChange={e => setAssignmentForm({ ...assignmentForm, care_plan_id: e.target.value })}><option value="">No linked care plan</option>{carePlans.filter(p => p.child_id === assignmentForm.child_id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
               <div className="form-row"><label>Difficulty<select value={assignmentForm.difficulty} onChange={e => setAssignmentForm({ ...assignmentForm, difficulty: e.target.value })}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Sessions per week<input type="number" min="1" max="14" value={assignmentForm.sessions_per_week} onChange={e => setAssignmentForm({ ...assignmentForm, sessions_per_week: e.target.value })} /></label><label>Session limit (minutes)<input type="number" min="1" max="60" value={assignmentForm.session_limit_minutes} onChange={e => setAssignmentForm({ ...assignmentForm, session_limit_minutes: e.target.value })} /></label></div>
               <div className="form-row"><label>Start date<input type="date" value={assignmentForm.start_date} onChange={e => setAssignmentForm({ ...assignmentForm, start_date: e.target.value })} /></label><label>End date<input type="date" value={assignmentForm.end_date} onChange={e => setAssignmentForm({ ...assignmentForm, end_date: e.target.value })} /></label></div>
@@ -1100,6 +1218,80 @@ function App() {
           </section>
         )}
 
+        {page === 'admin-patients' && isAdmin && (
+          <section className="page-content">
+            <div className="section-toolbar">
+              <div><h2>Register a patient and assign care</h2>
+                <p>Create a unique patient ID, link a parent account and optionally assign an active verified doctor.</p>
+              </div>
+            </div>
+            <form className="panel form-panel" onSubmit={registerPatient}>
+              <label>Child's full name
+                <input required value={patientForm.display_name}
+                  onChange={e => setPatientForm({ ...patientForm, display_name: e.target.value })} />
+              </label>
+              <div className="form-row">
+                <label>Date of birth
+                  <input type="date" value={patientForm.date_of_birth}
+                    onChange={e => setPatientForm({ ...patientForm, date_of_birth: e.target.value })} />
+                </label>
+                <label>Sex (optional)
+                  <select value={patientForm.sex}
+                    onChange={e => setPatientForm({ ...patientForm, sex: e.target.value })}>
+                    <option value="">Not specified</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="other">Other</option>
+                    <option value="prefer_not_to_say">Prefer not to say</option>
+                  </select>
+                </label>
+              </div>
+              <label>Parent / guardian account
+                <select required value={patientForm.guardian_id}
+                  onChange={e => setPatientForm({ ...patientForm, guardian_id: e.target.value })}>
+                  <option value="">Select an active parent account</option>
+                  {parentAccounts.map(u => <option key={u.id} value={u.id}>
+                    {u.full_name || 'Unnamed parent'} ? {u.email}
+                  </option>)}
+                </select>
+              </label>
+              <label>Assign verified doctor (optional)
+                <select value={patientForm.doctor_id}
+                  onChange={e => setPatientForm({ ...patientForm, doctor_id: e.target.value })}>
+                  <option value="">Assign later</option>
+                  {verifiedDoctors.filter(d =>
+                    doctorVerifications.some(v =>
+                      v.doctor_id === d.id && v.verification_status === 'verified'
+                    )
+                  ).map(d => <option key={d.id} value={d.id}>
+                    {d.full_name || 'Doctor'} ? {d.email}
+                  </option>)}
+                </select>
+              </label>
+              <label>Administrative notes (optional)
+                <textarea value={patientForm.notes}
+                  onChange={e => setPatientForm({ ...patientForm, notes: e.target.value })} />
+              </label>
+              <button className="primary" disabled={busy || !parentAccounts.length}>
+                <Plus size={16} /> {busy ? 'Registering?' : 'Register patient'}
+              </button>
+              {!parentAccounts.length && <p className="muted">No active parent accounts are available. A parent must register first.</p>}
+            </form>
+            <div className="panel table-panel">
+              <h3>Registered patients</h3>
+              <table><thead><tr><th>Patient</th><th>Unique patient ID</th><th>Date of birth</th></tr></thead>
+                <tbody>
+                  {patients.map(p => <tr key={p.id}>
+                    <td>{p.display_name}</td><td><code>{p.patient_code}</code></td>
+                    <td>{p.date_of_birth || 'Not provided'}</td>
+                  </tr>)}
+                  {!patients.length && <tr><td colSpan="3" className="empty-cell">No patients registered yet.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {page === 'admin-doctors' && isAdmin && (
           <section className="page-content">
             <h2>Doctor credential verification</h2><p className="muted">Review registration information and supporting evidence before granting clinical access.</p>
@@ -1114,7 +1306,7 @@ function App() {
           <section className="page-content">
             <h2>User and account management</h2><p className="muted">Restrict role changes to authorized administrators. Verify professional credentials separately.</p>
             <div className="panel table-panel"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Account status</th><th>Change role</th><th>Account</th></tr></thead><tbody>
-              {users.map(u => <tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td><Status value={u.role} /></td><td><Status value={u.account_status} /></td><td><select disabled={u.id === session.user.id} value={u.role} onChange={e => updateUser(u.id, 'role', e.target.value)}><option value="parent">Parent</option><option value="child">Child</option><option value="doctor">Doctor</option><option value="administrator">Administrator</option></select></td><td><select disabled={u.id === session.user.id} value={u.account_status} onChange={e => updateUser(u.id, 'account_status', e.target.value)}><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option></select></td></tr>)}
+              {users.map(u => <tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td><Status value={u.role} /></td><td><Status value={u.account_status} /></td><td><select disabled={u.id === session.user.id || u.role === 'doctor' || u.role === 'administrator'} value={u.role} onChange={e => updateUser(u.id, 'role', e.target.value)}><option value="parent">Parent</option><option value="child">Child</option></select></td><td><select disabled={u.id === session.user.id} value={u.account_status} onChange={e => updateUser(u.id, 'account_status', e.target.value)}><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option></select></td></tr>)}
             </tbody></table></div>
           </section>
         )}
@@ -1136,7 +1328,7 @@ function Status({ value }) {
 }
 
 function RecordList({ title, rows = [], patients = [] }) {
-  const patientName = id => patients.find(p => p.id === id)?.display_name || id || '—'
+  const patientName = id => patients.find(p => p.id === id)?.display_name || id || 'â€”'
   return (
     <section className="panel record-panel">
       <div className="panel-heading"><h3>{title}</h3><span>{rows.length} records</span></div>
