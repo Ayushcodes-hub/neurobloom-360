@@ -1,12 +1,5 @@
-<h1 align="center">🧠 NeuroBloom</h1>
-
-<p align="center">
-  <strong>AI-Powered Child Development & Healthcare Platform</strong>
-</p>
-
-<p align="center">
-  Supporting doctors, parents, and administrators through intelligent digital healthcare.
-</p>
+# NeuroBloom 🧠
+### Intelligent Child Development, Clinical Coordination & Cognitive Engagement Platform
 
 <p align="center">
   <strong>One connected platform. Three dedicated workspaces. A more coordinated approach to child development.</strong>
