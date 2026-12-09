@@ -1,12 +1,26 @@
-# 🧠 NeuroBloom 360
+# 🧠 NeuroBloom
 
 ### An AI-Assisted Child Development, Cognitive Engagement & Caregiver Support Platform
 
-**Empowering children's developmental journeys through connected care, structured activities, clinical collaboration, and meaningful progress insights.**
+<p align="center">
+  <strong>Connecting families, care professionals and developmental activities in one coordinated digital ecosystem.</strong>
+</p>
 
-\<p align="center">   \<a href="[https://nuerobloom-psi.vercel.app](https://nuerobloom-psi.vercel.app)">🌐 Live Application\</a>   \&nbsp; • \&nbsp;   \<a href="[https://github.com/Ayushcodes-hub/neurobloom-360](https://github.com/Ayushcodes-hub/neurobloom-360)">💻 GitHub Repository\</a> \</p>
+<p align="center">
+  <a href="https://nuerobloom-psi.vercel.app">🌐 Live Application</a>
+  &nbsp; • &nbsp;
+  <a href="https://github.com/Ayushcodes-hub/neurobloom-360">💻 GitHub Repository</a>
+</p>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black](https://img.shields.io/badge/React-19-61DAFB?logo=react\&logoColor=black)" alt="React 19" />   \<img src="[https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white](https://img.shields.io/badge/Vite-8-646CFF?logo=vite\&logoColor=white)" alt="Vite 8" />   \<img src="[https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss\&logoColor=white)" alt="Tailwind CSS 4" />   \<img src="[https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase&logoColor=white](https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase\&logoColor=white)" alt="Supabase PostgreSQL" />   \<img src="[https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter&logoColor=white](https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter\&logoColor=white)" alt="React Router 7" />   \<img src="[https://img.shields.io/badge/Deployment-Vercel-black?logo=vercel&logoColor=white](https://img.shields.io/badge/Deployment-Vercel-black?logo=vercel\&logoColor=white)" alt="Vercel" />   \<img src="[https://img.shields.io/badge/License-Not_Yet_Specified-lightgrey](https://img.shields.io/badge/License-Not_Yet_Specified-lightgrey)" alt="License not yet specified" /> \</p>
+<p align="center">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-PostgreSQL-3FCF8E?logo=supabase&logoColor=white">
+  <img alt="React Router 7" src="https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter&logoColor=white">
+  <img alt="Vercel" src="https://img.shields.io/badge/Deployment-Vercel-black?logo=vercel&logoColor=white">
+  <img alt="License" src="https://img.shields.io/badge/License-Not%20Specified-lightgrey">
+</p>
 
 ---
 
@@ -40,34 +54,36 @@
 
 ## 🌱 Introduction
 
-**NeuroBloom 360** is a web-based child development and caregiver support platform designed to bring families, children, healthcare professionals, and administrators into a connected digital environment.
+**NeuroBloom** is a web-based child development and caregiver support platform designed to bring families, children, healthcare professionals and administrators into a connected digital environment.
 
-The platform brings together developmental engagement, interactive activities, clinical documentation, family communication, and progress monitoring through a unified application.
+The platform brings together developmental engagement, interactive activities, clinical documentation, family communication and progress monitoring through a unified application.
 
-Instead of treating developmental activities, clinical records, and caregiver communication as isolated processes, NeuroBloom aims to create a coordinated ecosystem in which different stakeholders can participate in a child's developmental journey.
+Instead of treating developmental activities, clinical records and caregiver communication as isolated processes, NeuroBloom aims to create a coordinated ecosystem in which different stakeholders can participate in a child's developmental journey.
 
 The platform is built around a simple principle:
 
-> Every child's developmental journey deserves continuity, meaningful engagement, informed support, and collaborative care.
+> Every child's developmental journey deserves continuity, meaningful engagement, informed support and collaborative care.
 
-Through dedicated role-based workspaces and a shared backend infrastructure, NeuroBloom provides a foundation for more organized developmental and clinical workflows.
+Through dedicated role-based workspaces and shared backend infrastructure, NeuroBloom provides a foundation for more organized developmental and clinical workflows.
 
-**🌐 Live Application:** [nuerobloom-psi.vercel.app](https://nuerobloom-psi.vercel.app)
+**🌐 Live Application:** https://nuerobloom-psi.vercel.app
 
-**💻 Source Code:** [github.com/Ayushcodes-hub/neurobloom-360](https://github.com/Ayushcodes-hub/neurobloom-360)
+**💻 Source Code:** https://github.com/Ayushcodes-hub/neurobloom-360
+
+**📦 Repository:** `Ayushcodes-hub/neurobloom-360`
 
 ---
 
 ## 🎯 Project Vision
 
-To develop an integrated, accessible, and extensible digital ecosystem that supports child development through technology-enabled engagement and coordinated caregiver–clinician collaboration.
+To develop an integrated, accessible and extensible digital ecosystem that supports child development through technology-enabled engagement and coordinated caregiver–clinician collaboration.
 
 ### Our Objectives
 
-- Establish a connected environment for parents, children, doctors, and administrators.
+- Establish a connected environment for parents, children, doctors and administrators.
 - Encourage structured cognitive engagement through interactive developmental activities.
 - Facilitate communication between families and healthcare professionals.
-- Organize clinical assessments, care plans, prescriptions, and progress records.
+- Organize clinical assessments, care plans, prescriptions and progress records.
 - Support continuity of care through centralized information management.
 - Present developmental activity information through meaningful analytics.
 - Establish a foundation for responsible AI-assisted developmental support.
@@ -77,18 +93,18 @@ To develop an integrated, accessible, and extensible digital ecosystem that supp
 
 ## 🔍 Problem Statement
 
-Child development and therapeutic support can involve multiple stakeholders, recurring activities, clinical observations, progress reviews, and continuous communication.
+Child development and therapeutic support can involve multiple stakeholders, recurring activities, clinical observations, progress reviews and continuous communication.
 
 When these processes rely on disconnected tools or fragmented records, several challenges may arise:
 
-1. **Fragmented information:** Developmental activities, clinical observations, and caregiver communication may be maintained separately.
-2. **Limited progress visibility:** Families and professionals may lack a consolidated view of developmental activity and progress.
-3. **Communication gaps:** Parents and healthcare professionals require structured channels for discussing concerns and care requirements.
-4. **Inconsistent activity tracking:** Children's activities and engagement need to be recorded and reviewed over time.
-5. **Clinical workflow complexity:** Assessments, care plans, prescriptions, and follow-ups require organized documentation.
-6. **Limited coordination:** Different stakeholders need appropriate access to relevant information without operating in entirely separate systems.
+1. **Fragmented Information:** Developmental activities, clinical observations and caregiver communication may be maintained separately.
+2. **Limited Progress Visibility:** Families and professionals may lack a consolidated view of developmental activity and progress.
+3. **Communication Gaps:** Parents and healthcare professionals require structured channels for discussing concerns and care requirements.
+4. **Inconsistent Activity Tracking:** Children's activities and engagement need to be recorded and reviewed over time.
+5. **Clinical Workflow Complexity:** Assessments, care plans, prescriptions and follow-ups require organized documentation.
+6. **Limited Coordination:** Different stakeholders need appropriate access to relevant information without operating in entirely separate systems.
 
-NeuroBloom addresses these challenges by bringing essential developmental, family, and clinical workflows into one connected application.
+NeuroBloom addresses these challenges by bringing essential developmental, family and clinical workflows into one connected application.
 
 ---
 
@@ -96,12 +112,12 @@ NeuroBloom addresses these challenges by bringing essential developmental, famil
 
 NeuroBloom provides an integrated platform organized around four interconnected dimensions:
 
-| Dimension                | Purpose                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| Developmental Engagement | Structured activities and interactive games for cognitive participation      |
-| Clinical Coordination    | Assessments, care plans, prescriptions, and clinical documentation           |
-| Family Involvement       | Child management, activity oversight, communication, and progress monitoring |
-| Platform Administration  | Role-aware operational and administrative workflows                          |
+| Dimension | Purpose |
+|---|---|
+| Developmental Engagement | Structured activities and interactive games for cognitive participation |
+| Clinical Coordination | Assessments, care plans, prescriptions and clinical documentation |
+| Family Involvement | Child management, activity oversight, communication and progress monitoring |
+| Platform Administration | Role-aware operational and administrative workflows |
 
 The application combines a React-based frontend with Supabase backend services and a PostgreSQL database.
 
@@ -113,7 +129,7 @@ Its modular frontend architecture separates important application responsibiliti
 
 ### 1. Multi-Role Application Environment
 
-NeuroBloom provides distinct application experiences for different stakeholders:
+NeuroBloom provides dedicated experiences for different stakeholders:
 
 - Parent portal
 - Child-facing portal and activities
@@ -233,6 +249,8 @@ The project includes PDF-generation libraries for document and table-based repor
 
 Application navigation and workspace organization are designed around the user's role and the tasks relevant to that role.
 
+> **Implementation transparency:** The repository includes dependencies and modules supporting these capabilities. Availability of individual features depends on the relevant database migrations, authorization policies, configuration and deployed application version. AI-based diagnosis, prediction and automated treatment recommendations are not claimed as implemented functionality.
+
 ---
 
 ## 👥 Role-Based Portals
@@ -243,19 +261,19 @@ NeuroBloom is organized around four primary stakeholder categories.
 
 The parent portal focuses on family participation and developmental oversight.
 
-| Module                  | Purpose                                  |
-| ----------------------- | ---------------------------------------- |
-| Family Overview         | Consolidated family workspace            |
-| My Children             | Child-related information and management |
-| Assigned Activities     | Activities assigned to children          |
-| Appointments            | Appointment-related workflows            |
-| Care Plans              | Review of care instructions and plans    |
-| Prescriptions           | Review of prescriptions and instructions |
-| Progress Reports        | Developmental progress documentation     |
-| Analytics Dashboard     | Visual monitoring and activity insights  |
-| Contact Care Team       | Communication with care professionals    |
-| Family Safety Resources | Access to family support resources       |
-| Family Care Centre      | Centralized family support workspace     |
+| Module | Purpose |
+|---|---|
+| Family Overview | Consolidated family workspace |
+| My Children | Child-related information and management |
+| Assigned Activities | Activities assigned to children |
+| Appointments | Appointment-related workflows |
+| Care Plans | Review of care instructions and plans |
+| Prescriptions | Review of prescriptions and instructions |
+| Progress Reports | Developmental progress documentation |
+| Analytics Dashboard | Visual monitoring and activity insights |
+| Contact Care Team | Communication with care professionals |
+| Family Safety Resources | Access to family support resources |
+| Family Care Centre | Centralized family support workspace |
 
 ### 2. Child Portal
 
@@ -286,9 +304,11 @@ It supports:
 
 ### 4. Administrator Portal
 
-The administrator experience is intended to support platform-level operational oversight and management.
+The administrator experience supports platform-level operational oversight and management.
 
-Administrative capabilities depend on the configured application role and associated backend workflows.
+Administrative capabilities include configured workflows for account management, patient registration, doctor verification and assignment management.
+
+Administrative access is intended to be enforced through database-level authorization rather than frontend navigation alone.
 
 ---
 
@@ -308,7 +328,7 @@ NeuroBloom is designed to support connected developmental and clinical activitie
 
 1. A doctor creates a prescription record.
 2. The prescription is associated with the relevant child and doctor.
-3. The doctor specifies its type, title, and instructions.
+3. The doctor specifies its type, title and instructions.
 4. Draft and status information is maintained.
 5. The prescription can be reviewed through the relevant family or clinical workspace.
 
@@ -336,49 +356,51 @@ NeuroBloom is designed to support connected developmental and clinical activitie
 
 NeuroBloom uses a modern JavaScript-based application architecture.
 
-The versions below reflect the dependency ranges declared in the frontend package manifest.
+The versions below represent dependency ranges declared in the frontend package manifest.
 
 ### Frontend Technologies
 
-| Technology           | Project Version Range | Purpose                                 |
-| -------------------- | --------------------- | --------------------------------------- |
-| React                | `^19.3.1`             | Component-based user interface          |
-| React DOM            | `^19.3.1`             | Browser rendering                       |
-| React Router DOM     | `^7.18.7`             | Client-side navigation                  |
-| Vite                 | `^8.4.0`              | Development server and production build |
-| Tailwind CSS         | `^4.3.5`              | Utility-first styling                   |
-| Tailwind Vite Plugin | `^4.3.5`              | Tailwind integration with Vite          |
-| Lucide React         | `^1.88.0`             | Interface icons                         |
-| Recharts             | `^3.11.3`             | Data visualization and analytics        |
+| Technology | Project Version Range | Purpose |
+|---|---|---|
+| React | `^19.3.1` | Component-based user interface |
+| React DOM | `^19.3.1` | Browser rendering |
+| React Router DOM | `^7.18.7` | Client-side navigation |
+| Vite | `^8.4.0` | Development server and production build |
+| Tailwind CSS | `^4.3.5` | Utility-first styling |
+| Tailwind Vite Plugin | `^4.3.5` | Tailwind integration with Vite |
+| Lucide React | `^1.88.0` | Interface icons |
+| Recharts | `^3.11.3` | Data visualization and analytics |
 
 ### Backend and Database
 
-| Technology                 | Purpose                                |
-| -------------------------- | -------------------------------------- |
-| Supabase                   | Backend-as-a-Service                   |
-| Supabase JavaScript Client | Frontend-to-backend communication      |
-| PostgreSQL                 | Relational database                    |
-| Supabase Auth              | Authentication and session management  |
-| PostgreSQL Functions / RPC | Database-backed workflows              |
-| Row Level Security         | Database-level access-policy mechanism |
+| Technology | Purpose |
+|---|---|
+| Supabase | Backend-as-a-Service |
+| Supabase JavaScript Client | Frontend-to-backend communication |
+| PostgreSQL | Relational database |
+| Supabase Auth | Authentication and session management |
+| PostgreSQL Functions / RPC | Database-backed workflows |
+| Row Level Security | Database-level access-policy mechanism |
+| PostgreSQL Constraints | Data integrity and relationship validation |
 
 ### Reporting and Document Generation
 
-| Technology      | Purpose                         |
-| --------------- | ------------------------------- |
-| jsPDF           | PDF document generation         |
+| Technology | Purpose |
+|---|---|
+| jsPDF | PDF document generation |
 | jsPDF AutoTable | Structured PDF table generation |
 
 ### Development and Deployment
 
-| Technology | Purpose                           |
-| ---------- | --------------------------------- |
-| Node.js    | JavaScript runtime                |
-| npm        | Package management                |
-| Oxlint     | JavaScript and JSX linting        |
-| Git        | Version control                   |
-| GitHub     | Repository hosting                |
-| Vercel     | Production deployment and hosting |
+| Technology | Purpose |
+|---|---|
+| Node.js | JavaScript runtime |
+| npm | Package management |
+| Vite | Development and production build tooling |
+| Oxlint | JavaScript and JSX linting |
+| Git | Version control |
+| GitHub | Repository hosting |
+| Vercel | Production deployment and hosting |
 
 ---
 
@@ -431,11 +453,15 @@ React Router manages client-side navigation.
 
 **Application Workflow Layer**
 
-Dedicated modules manage portal workflows, analytics, and gameplay.
+Dedicated modules manage portal workflows, analytics and gameplay.
 
 **Backend Integration Layer**
 
 Supabase JavaScript Client connects the frontend to backend services.
+
+**Authentication Layer**
+
+Supabase Auth handles account identity and session management.
 
 **Database Layer**
 
@@ -444,6 +470,10 @@ PostgreSQL stores application records and supports relational workflows.
 **Business Logic Layer**
 
 PostgreSQL functions and RPC operations implement important database-backed actions.
+
+**Authorization Layer**
+
+Row Level Security policies enforce access to protected records.
 
 **Deployment Layer**
 
@@ -455,24 +485,25 @@ Vercel hosts the production frontend, while Supabase provides backend infrastruc
 
 Supabase provides the backend foundation for NeuroBloom.
 
-The application uses relational records to organize relationships between children, parents, doctors, assignments, clinical information, and activity sessions.
+The application uses relational records to organize relationships between children, parents, doctors, assignments, clinical information and activity sessions.
 
 ### Important Functional Data Domains
 
-| Data Domain                | Responsibility                      |
-| -------------------------- | ----------------------------------- |
-| User Profiles              | User identity and application roles |
-| Children                   | Child-related records               |
-| Parent–Child Relationships | Family associations                 |
-| Doctor Assignments         | Doctor and patient associations     |
-| Game Assignments           | Activity allocation and release     |
-| Game Sessions              | Activity-session tracking           |
-| Clinical Assessments       | Clinical documentation              |
-| Care Plans                 | Structured care information         |
-| Prescriptions              | Clinical instructions               |
-| Parent Complaints          | Family concern management           |
-| Care Messages              | Parent–doctor communication         |
-| Analytics Records          | Progress and activity insights      |
+| Data Domain | Responsibility |
+|---|---|
+| User Profiles | User identity and application roles |
+| Children | Child-related records |
+| Parent–Child Relationships | Family associations |
+| Doctor Assignments | Doctor and patient associations |
+| Doctor Verification | Professional verification information |
+| Game Assignments | Activity allocation and release |
+| Game Sessions | Activity-session tracking |
+| Clinical Assessments | Clinical documentation |
+| Care Plans | Structured care information |
+| Prescriptions | Clinical instructions |
+| Parent Complaints | Family concern management |
+| Care Messages | Parent–doctor communication |
+| Analytics Records | Progress and activity insights |
 
 The exact database schema is defined by the Supabase project and its SQL migrations.
 
@@ -480,14 +511,14 @@ The exact database schema is defined by the Supabase project and its SQL migrati
 
 The project includes database functions for important operations:
 
-| Function                         | Purpose                                             |
-| -------------------------------- | --------------------------------------------------- |
-| `claim_parent_complaint`         | Claim an available parent complaint                 |
+| Function | Purpose |
+|---|---|
+| `claim_parent_complaint` | Claim an available parent complaint |
 | `parent_release_game_assignment` | Release a game assignment through a parent workflow |
-| `start_child_game_session`       | Initiate a child game session                       |
-| `finish_child_game_session`      | Complete and update a game session                  |
+| `start_child_game_session` | Initiate a child game session |
+| `finish_child_game_session` | Complete and update a game session |
 
-These functions centralize important workflow operations in the database.
+The availability and exact function signatures must be verified against the migrations installed in the target Supabase project.
 
 ### Why Database-Backed Workflows?
 
@@ -501,6 +532,19 @@ They are particularly useful for:
 - Coordinating parent and child activity.
 - Managing complaint status transitions.
 - Reducing dependence on frontend-only state.
+- Enforcing permissions independently of the browser interface.
+
+### Row Level Security
+
+RLS is an important component of the platform's security model.
+
+Policies should enforce:
+
+- Parents accessing only their linked children.
+- Doctors accessing only assigned patients.
+- Administrators accessing only authorized administrative operations.
+- Children accessing only permitted activity workflows.
+- Users accessing only messages and records relevant to their relationships.
 
 ---
 
@@ -539,14 +583,14 @@ neurobloom-360/
 
 ### Important Frontend Files
 
-| File                     | Responsibility                                   |
-| ------------------------ | ------------------------------------------------ |
-| `App.jsx`                | Main application component and primary workflows |
-| `App.css`                | Main application styling                         |
-| `GamePlayer.jsx`         | Game and session experience                      |
-| `AnalyticsDashboard.jsx` | Analytics dashboard                              |
-| `AnalyticsDashboard.css` | Analytics-specific styling                       |
-| `PortalWorkflows.jsx`    | Portal and workflow-related components           |
+| File | Responsibility |
+|---|---|
+| `App.jsx` | Main application component and primary workflows |
+| `App.css` | Main application styling |
+| `GamePlayer.jsx` | Game and session experience |
+| `AnalyticsDashboard.jsx` | Analytics dashboard |
+| `AnalyticsDashboard.css` | Analytics-specific styling |
+| `PortalWorkflows.jsx` | Portal and workflow-related components |
 
 ### Database Migration
 
@@ -564,13 +608,13 @@ Follow these instructions to run NeuroBloom locally.
 
 Install the following tools before beginning:
 
-| Requirement      | Purpose                                |
-| ---------------- | -------------------------------------- |
-| Node.js          | JavaScript runtime                     |
-| npm              | Package management                     |
-| Git              | Repository cloning and version control |
-| Supabase Account | Backend and database services          |
-| Code Editor      | Development environment                |
+| Requirement | Purpose |
+|---|---|
+| Node.js | JavaScript runtime |
+| npm | Package management |
+| Git | Repository cloning and version control |
+| Supabase Account | Backend and database services |
+| Code Editor | Development environment |
 
 Use a Node.js release supported by the installed Vite version.
 
@@ -616,10 +660,10 @@ Add the Supabase configuration:
 
 ```env
 VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_or_publishable_key
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 ```
 
-Replace the placeholders with the credentials from your own Supabase project.
+Replace the placeholders with credentials from your own Supabase project.
 
 ### Step 5: Start the Development Server
 
@@ -643,16 +687,16 @@ NeuroBloom uses Vite environment variables to configure its Supabase connection.
 
 ### Required Variables
 
-| Variable                 | Description                |
-| ------------------------ | -------------------------- |
-| `VITE_SUPABASE_URL`      | Supabase project URL       |
-| `VITE_SUPABASE_ANON_KEY` | Supabase public client key |
+| Variable | Description |
+|---|---|
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase public client key |
 
 ### Example Configuration
 
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-client-key
+VITE_SUPABASE_PUBLISHABLE_KEY=your-public-client-key
 ```
 
 ### Where to Obtain the Credentials
@@ -662,7 +706,7 @@ VITE_SUPABASE_ANON_KEY=your-public-client-key
 3. Navigate to Project Settings.
 4. Open the API or API Keys section.
 5. Copy the project URL.
-6. Copy the appropriate public client key.
+6. Copy the appropriate public/publishable client key.
 
 ### Important Configuration Notes
 
@@ -671,6 +715,7 @@ VITE_SUPABASE_ANON_KEY=your-public-client-key
 - Do not expose a Supabase service-role or secret key through a `VITE_` variable.
 - Configure environment variables separately for local development and production.
 - Ensure that the frontend connects to the intended Supabase project.
+- Use the exact variable names expected by the frontend's Supabase client initialization.
 
 A `.env.example` file containing placeholders can also be maintained to help other developers configure the project.
 
@@ -682,7 +727,7 @@ NeuroBloom relies on Supabase for its backend functionality.
 
 ### Step 1: Create a Supabase Project
 
-Create a project through [supabase.com](https://supabase.com).
+Create a project through https://supabase.com.
 
 ### Step 2: Configure the Frontend Connection
 
@@ -717,6 +762,7 @@ For CLI-based migration management:
 ```bash
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase migration list
 npx supabase db push
 ```
 
@@ -724,7 +770,7 @@ Use the correct project reference and review pending migrations before applying 
 
 ### Step 4: Verify Database Objects
 
-Confirm that the required tables, relationships, functions, and policies exist.
+Confirm that the required tables, relationships, functions and policies exist.
 
 In particular, verify the database functions used by the application:
 
@@ -745,12 +791,19 @@ A successful frontend build alone does not guarantee that database migrations or
 
 Run these commands from the `frontend` directory.
 
-| Command           | Description                           |
-| ----------------- | ------------------------------------- |
-| `npm run dev`     | Starts the Vite development server    |
-| `npm run build`   | Generates the production build        |
+| Command | Description |
+|---|---|
+| `npm run dev` | Starts the Vite development server |
+| `npm run build` | Generates the production build |
 | `npm run preview` | Locally previews the production build |
-| `npm run lint`    | Runs Oxlint against the project       |
+| `npm run lint` | Runs Oxlint against the project |
+
+### Recommended Quality Checks
+
+```bash
+npm run lint
+npm run build
+```
 
 ---
 
@@ -758,7 +811,7 @@ Run these commands from the `frontend` directory.
 
 NeuroBloom's frontend is deployed through Vercel and connected to the GitHub repository.
 
-**Production Application:** [https://nuerobloom-psi.vercel.app](https://nuerobloom-psi.vercel.app)
+**Production Application:** https://nuerobloom-psi.vercel.app
 
 ### Deployment Architecture
 
@@ -769,6 +822,7 @@ flowchart TD
     C --> D[Static Production Assets]
     D --> E[Live NeuroBloom Application]
     E --> F[Supabase Backend]
+    F --> G[Authentication and PostgreSQL]
 ```
 
 ### Deploy Using Vercel CLI
@@ -807,7 +861,7 @@ Configure the following variables for the Production environment:
 
 ```text
 VITE_SUPABASE_URL
-VITE_SUPABASE_ANON_KEY
+VITE_SUPABASE_PUBLISHABLE_KEY
 ```
 
 Build the application:
@@ -826,13 +880,13 @@ vercel --prod
 
 When the Vercel project is configured from the repository root, use the following settings:
 
-| Setting          | Value           |
-| ---------------- | --------------- |
-| Framework Preset | Vite            |
-| Root Directory   | `frontend`      |
-| Install Command  | `npm install`   |
-| Build Command    | `npm run build` |
-| Output Directory | `dist`          |
+| Setting | Value |
+|---|---|
+| Framework Preset | Vite |
+| Root Directory | `frontend` |
+| Install Command | `npm install` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
 
 If the Vercel project is already linked from inside the `frontend` directory, ensure its configured root directory is consistent with that setup.
 
@@ -887,7 +941,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A[Parent Submits Complaint] --> B[Complaint Record]
+    A[Parent Submits Concern] --> B[Complaint Record]
     B --> C[Doctor Reviews]
     C --> D[Complaint Claimed]
     D --> E[Under Review]
@@ -911,6 +965,7 @@ The project includes a dedicated analytics dashboard and uses Recharts for data 
 - Support monitoring of game sessions.
 - Organize developmental information for review.
 - Help parents and professionals follow relevant activity records.
+- Support historical comparisons where sufficient data is available.
 
 ### Reporting Technologies
 
@@ -926,7 +981,9 @@ Provides PDF document-generation functionality.
 
 Supports structured table layouts in generated PDF documents.
 
-The accuracy of reports depends on the quality, completeness, and consistency of the underlying database records.
+The accuracy of reports depends on the quality, completeness and consistency of the underlying database records.
+
+Activity metrics should not be interpreted as clinical diagnoses or standardized developmental scores unless independently validated.
 
 ---
 
@@ -953,6 +1010,16 @@ Every significant change should be verified before deployment.
 - [ ] Inserts and updates persist correctly.
 - [ ] Workflow status changes are recorded.
 - [ ] Parent–child associations are correct.
+- [ ] RLS policies reject unauthorized operations.
+
+### Role-Based Verification
+
+- [ ] Parents can access only linked children.
+- [ ] Doctors can access only assigned patients.
+- [ ] Unverified doctors cannot access restricted clinical workflows.
+- [ ] Administrators can perform authorized administrative operations.
+- [ ] Child activity access follows assignment and release conditions.
+- [ ] Users cannot access private messages belonging to unrelated users.
 
 ### Deployment Verification
 
@@ -990,7 +1057,7 @@ Verify the following configuration:
 
 ```env
 VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
+VITE_SUPABASE_PUBLISHABLE_KEY=
 ```
 
 Restart the development server or trigger a fresh production deployment.
@@ -1012,7 +1079,19 @@ Restart the development server or trigger a fresh production deployment.
 
 **Resolution:** Verify the function definition in Supabase and compare its arguments with the frontend RPC call.
 
-### 4. Vercel Project Not Linked
+### 4. Permission Denied
+
+**Possible causes:**
+
+- Missing RLS policy.
+- Incorrect user-to-child relationship.
+- Missing doctor assignment.
+- Unverified or inactive doctor account.
+- Insufficient database grants.
+
+**Resolution:** Inspect the authenticated user's relationships, RLS policies, function grants and workflow authorization. Do not resolve permission errors by disabling RLS or granting unrestricted table access.
+
+### 5. Vercel Project Not Linked
 
 Run:
 
@@ -1022,7 +1101,7 @@ vercel link
 
 Select the correct team and existing project.
 
-### 5. Vercel Environment Variables Missing
+### 6. Vercel Environment Variables Missing
 
 Check:
 
@@ -1034,10 +1113,10 @@ Add missing Production variables:
 
 ```bash
 vercel env add VITE_SUPABASE_URL production
-vercel env add VITE_SUPABASE_ANON_KEY production
+vercel env add VITE_SUPABASE_PUBLISHABLE_KEY production
 ```
 
-### 6. Production Application Is Outdated
+### 7. Production Application Is Outdated
 
 Build and deploy the latest intended source:
 
@@ -1052,7 +1131,7 @@ Verify that the production alias points to the latest successful deployment.
 
 ## 🔐 Security and Responsible Use
 
-NeuroBloom operates in a domain involving children, families, and clinical information. Responsible information handling is therefore an essential consideration throughout its development.
+NeuroBloom operates in a domain involving children, families and clinical information. Responsible information handling is therefore an essential consideration throughout its development.
 
 The following principles should guide implementation and production operation:
 
@@ -1065,12 +1144,14 @@ The following principles should guide implementation and production operation:
 - Review logging and error-reporting practices to avoid recording sensitive information.
 - Apply appropriate data-retention and consent requirements.
 - Test access rules using representative user roles before production use.
+- Review database functions, grants and privileged execution contexts.
+- Validate all sensitive operations on the backend.
 
 **Important:** Frontend role-based navigation is not a substitute for database-level authorization. Supabase database policies and backend functions must be independently reviewed and validated.
 
-NeuroBloom is a software platform, not a medical device or a substitute for professional medical advice, diagnosis, or treatment. Clinical decisions must remain under the supervision of qualified healthcare professionals.
+NeuroBloom is a software platform, not a medical device or a substitute for professional medical advice, diagnosis or treatment. Clinical decisions must remain under the supervision of qualified healthcare professionals.
 
-Do not use the platform with real patient information until the necessary privacy, regulatory, clinical, and operational requirements have been assessed.
+Do not use the platform with real patient information until the necessary privacy, regulatory, clinical and operational requirements have been assessed.
 
 ---
 
@@ -1109,6 +1190,7 @@ NeuroBloom is designed to be extensible. The following areas represent potential
 - Appointment reminders.
 - Family activity summaries.
 - Better accessibility support.
+- Multilingual interface options.
 
 ### 5. Developmental Activity Expansion
 
@@ -1131,7 +1213,7 @@ NeuroBloom is designed to be extensible. The following areas represent potential
 
 ## 🤝 Contributing
 
-Contributions, suggestions, and constructive feedback are welcome.
+Contributions, suggestions and constructive feedback are welcome.
 
 If you would like to contribute:
 
@@ -1176,7 +1258,7 @@ Create a pull request into `main` after reviewing and testing your changes.
 
 No open-source license has currently been specified in this repository.
 
-Until a license is added, the project should not be assumed to be available for unrestricted reuse, redistribution, or modification.
+Until a license is added, the project should not be assumed to be available for unrestricted reuse, redistribution or modification.
 
 A suitable license should be selected by the project owner before public reuse is permitted.
 
@@ -1202,14 +1284,22 @@ We acknowledge the communities and maintainers behind:
 - [GitHub](https://github.com/)
 - [Vercel](https://vercel.com/)
 
-Their tools and documentation provide the foundation for developing, maintaining, and deploying modern web applications.
+Their tools and documentation provide the foundation for developing, maintaining and deploying modern web applications.
 
 ---
 
-# 🌸 NeuroBloom 360
+# 🌸 NeuroBloom
 
-\<p align="center">   \<strong>Connecting Care. Encouraging Growth. Supporting Every Journey.\</strong> \</p>
+<p align="center">
+  <strong>Connecting Care. Encouraging Growth. Supporting Every Journey.</strong>
+</p>
 
-\<p align="center">   🌐 \<a href="[https://nuerobloom-psi.vercel.app](https://nuerobloom-psi.vercel.app)">Visit NeuroBloom\</a>   \&nbsp; • \&nbsp;   💻 \<a href="[https://github.com/Ayushcodes-hub/neurobloom-360](https://github.com/Ayushcodes-hub/neurobloom-360)">Explore the Source Code\</a> \</p>
+<p align="center">
+  🌐 <a href="https://nuerobloom-psi.vercel.app">Visit NeuroBloom</a>
+  &nbsp; • &nbsp;
+  💻 <a href="https://github.com/Ayushcodes-hub/neurobloom-360">Explore the Source Code</a>
+</p>
 
-\<p align="center">   \<sub>Built with purpose, technology, and a commitment to more connected developmental care.\</sub> \</p>
+<p align="center">
+  <sub>Built with purpose, technology and a commitment to more connected developmental care.</sub>
+</p>
