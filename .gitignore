@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+neurobloom-db-diagnostic.txt
+node_modules/
+dist/
+venv/
+**/.env
+**/.env.*
+!**/.env.example
+*.backup
+*.messaging-backup
