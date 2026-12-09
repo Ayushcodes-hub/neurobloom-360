@@ -8,10 +8,12 @@ const db = createClient(
 )
 
 export default function PortalWorkflows({
+  client: suppliedClient,
   session,
   mode,
   view = 'family-workflow'
 }) {
+  const dbClient = suppliedClient || dbClient
   const userId = session?.user?.id
   const isChild = mode === 'child'
 
@@ -54,7 +56,7 @@ export default function PortalWorkflows({
     try {
       // Doctors load only complaints assigned to their authenticated account.
       if (mode === 'doctor') {
-        const { data: doctorComplaints, error: doctorComplaintError } = await db
+        const { data: doctorComplaints, error: doctorComplaintError } = await dbClient
           .from('parent_complaints')
           .select('*')
           .eq('assigned_doctor_id', userId)
@@ -70,7 +72,7 @@ export default function PortalWorkflows({
         let patientRecords = []
 
         if (patientIds.length) {
-          const { data: patientData, error: patientError } = await db
+          const { data: patientData, error: patientError } = await dbClient
             .from('children')
             .select('id, display_name, patient_code, date_of_birth')
             .in('id', patientIds)
@@ -93,7 +95,7 @@ export default function PortalWorkflows({
         return
       }
 
-      const { data: links, error: linkError } = await db
+      const { data: links, error: linkError } = await dbClient
         .from('guardian_children')
         .select('child_id')
         .eq('guardian_id', userId)
@@ -119,19 +121,19 @@ export default function PortalWorkflows({
         assignmentResult,
         complaintResult
       ] = await Promise.all([
-        db
+        dbClient
           .from('children')
           .select('*')
           .in('id', ids),
 
-        db
+        dbClient
           .from('game_assignments')
           .select('*')
           .in('child_id', ids)
           .eq('status', 'active')
           .order('created_at', { ascending: false }),
 
-        db
+        dbClient
           .from('parent_complaints')
           .select('*')
           .in('child_id', ids)
@@ -160,7 +162,7 @@ export default function PortalWorkflows({
 
       // Load doctors for the selected child.
 
-      const { data: doctorLinks, error: doctorError } = await db
+      const { data: doctorLinks, error: doctorError } = await dbClient
         .from('doctor_assignments')
         .select('doctor_id, child_id')
         .eq('child_id', selectedId)
@@ -183,7 +185,7 @@ export default function PortalWorkflows({
       const {
         data: doctorDetails,
         error: doctorDetailsError
-      } = await db.rpc('get_guardian_doctors', {
+      } = await dbClient.rpc('get_guardian_doctors', {
         target_child: selectedId
       })
 
@@ -222,7 +224,7 @@ export default function PortalWorkflows({
       ]
 
       if (gameIds.length) {
-        const { data: catalog, error: gameError } = await db
+        const { data: catalog, error: gameError } = await dbClient
           .from('game_catalog')
           .select('*')
           .in('id', gameIds)
@@ -250,17 +252,15 @@ export default function PortalWorkflows({
 
   useEffect(() => {
     let cancelled = false
+    let refreshTimer
 
     async function loadMessages() {
-      if (!activeComplaint) {
+      if (!activeComplaint?.id) {
         setMessages([])
         return
       }
 
-      const {
-        data,
-        error: messageError
-      } = await db
+      const { data, error: messageError } = await dbClient
         .from('care_messages')
         .select('*')
         .eq('complaint_id', activeComplaint.id)
@@ -269,16 +269,22 @@ export default function PortalWorkflows({
       if (cancelled) return
 
       if (messageError) {
-        setError(messageError.message)
+        setError(
+          'Conversation could not be loaded: ' +
+          messageError.message +
+          (messageError.code ? ' [Code: ' + messageError.code + ']' : '')
+        )
       } else {
         setMessages(data || [])
       }
     }
 
     loadMessages()
+    refreshTimer = window.setInterval(loadMessages, 4000)
 
     return () => {
       cancelled = true
+      window.clearInterval(refreshTimer)
     }
   }, [activeComplaint?.id])
 
@@ -304,7 +310,7 @@ export default function PortalWorkflows({
     setNotice('')
 
     try {
-      const { data: child, error: childError } = await db
+      const { data: child, error: childError } = await dbClient
         .from('children')
         .insert({
           display_name: childForm.display_name.trim(),
@@ -322,7 +328,7 @@ export default function PortalWorkflows({
         throw new Error('Child record was not returned by the database.')
       }
 
-      const { error: linkError } = await db
+      const { error: linkError } = await dbClient
         .from('guardian_children')
         .insert({
           guardian_id: userId,
@@ -385,7 +391,7 @@ export default function PortalWorkflows({
     setNotice('')
 
     try {
-      const { error: insertError } = await db
+      const { error: insertError } = await dbClient
         .from('parent_complaints')
         .insert({
           child_id: childId,
@@ -430,7 +436,7 @@ export default function PortalWorkflows({
     setNotice('')
 
     try {
-      const { data, error: releaseError } = await db.rpc(
+      const { data, error: releaseError } = await dbClient.rpc(
         'parent_release_game_assignment',
         {
           target_assignment: id
@@ -495,7 +501,7 @@ export default function PortalWorkflows({
     setNotice('')
 
     try {
-      const { error: messageError } = await db
+      const { error: messageError } = await dbClient
         .from('care_messages')
         .insert({
           child_id: activeComplaint.child_id,
@@ -512,7 +518,7 @@ export default function PortalWorkflows({
 
       setMessageText('')
 
-      const { data, error: fetchError } = await db
+      const { data, error: fetchError } = await dbClient
         .from('care_messages')
         .select('*')
         .eq('complaint_id', activeComplaint.id)
@@ -525,7 +531,7 @@ export default function PortalWorkflows({
       setNotice('Your message was sent successfully.')
     } catch (err) {
       setError(
-        err.message || 'Unable to send your message.'
+        'Message delivery failed: ' + (err.message || 'Unknown error') + (err.code ? ' [Code: ' + err.code + ']' : '')
       )
     } finally {
       setBusy(false)
@@ -1191,4 +1197,5 @@ export default function PortalWorkflows({
     </main>
   )
 }
+
 
