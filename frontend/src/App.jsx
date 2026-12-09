@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
@@ -9,6 +8,7 @@ import {
   ChevronRight, Shield, Pill, ClipboardCheck, Building2
 } from 'lucide-react'
 import './App.css'
+import PortalWorkflows from './PortalWorkflows'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -71,6 +71,7 @@ const resources = [
 const navigation = [
   { id: 'overview', label: 'Overview', icon: Activity },
   { id: 'patients', label: 'Patients', icon: Users },
+  { id: 'complaints', label: 'Parent complaint inbox', icon: FileText },
   { id: 'assessments', label: 'Assessments', icon: ClipboardCheck },
   { id: 'careplans', label: 'Care plans', icon: ClipboardList },
   { id: 'prescriptions', label: 'Prescriptions', icon: Pill },
@@ -79,6 +80,7 @@ const navigation = [
   { id: 'appointments', label: 'Appointments', icon: CalendarDays },
   { id: 'referrals', label: 'Referrals', icon: ExternalLink },
   { id: 'reports', label: 'Progress reports', icon: ChartNoAxesCombined },
+  { id: 'doctor-inbox', label: 'Parent complaint inbox', icon: FileText },
   { id: 'resources', label: 'Clinical resources', icon: BookOpen }
 ]
 
@@ -98,14 +100,15 @@ const parentNavigation = [
   { id: 'careplans', label: 'Care plans', icon: ClipboardList },
   { id: 'prescriptions', label: 'Prescriptions', icon: Pill },
   { id: 'reports', label: 'Progress reports', icon: ChartNoAxesCombined },
-  { id: 'complaints', label: 'Contact care team', icon: FileText },
-  { id: 'resources', label: 'Resources', icon: BookOpen }
+  { id: 'contact-care', label: 'Contact care team', icon: HeartPulse },
+  { id: 'resources', label: 'Resources', icon: BookOpen },
+  { id: 'family-workflow', label: 'Family care centre', icon: Stethoscope }
 ]
 
 const childNavigation = [
-  { id: 'overview', label: 'My dashboard', icon: Activity },
-  { id: 'child-activities', label: 'My activities', icon: Gamepad2 },
-  { id: 'resources', label: 'Learning resources', icon: BookOpen }
+  { id: 'overview', label: 'Welcome', icon: Activity },
+  { id: 'games', label: 'My activities', icon: Gamepad2 },
+  { id: 'resources', label: 'Resources', icon: BookOpen }
 ]
 
 const emptyForm = {
@@ -122,6 +125,7 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [authMode, setAuthMode] = useState('login')
   const [authRole, setAuthRole] = useState('parent')
+  const [portalMode, setPortalMode] = useState(() => localStorage.getItem('neurobloom-portal') || 'parent')
   const [doctorApplication, setDoctorApplication] = useState({
     legal_name: '',
     qualification: '',
@@ -224,8 +228,8 @@ function App() {
 
   const isAdmin = profile?.role === 'administrator'
   const isDoctor = profile?.role === 'doctor'
-  const isParent = profile?.role === 'parent'
-  const isChild = profile?.role === 'child'
+  const isParent = profile?.role === 'parent' && portalMode === 'parent'
+  const isChild = profile?.role === 'child' || (profile?.role === 'parent' && portalMode === 'child')
   const isActive = profile?.account_status === 'active'
 
   useEffect(() => {
@@ -392,6 +396,36 @@ function App() {
     }
   }
 
+  async function claimComplaint(complaintId) {
+    if (!complaintId || busy) return
+
+    setBusy(true)
+    setMessage('')
+
+    try {
+      const { data, error } = await supabase.rpc(
+        'claim_parent_complaint',
+        { target_complaint: complaintId }
+      )
+
+      if (error) throw error
+
+      if (data !== true) {
+        setMessage('This complaint has already been claimed or is no longer available.')
+        await loadWorkspace()
+        return
+      }
+
+      await loadWorkspace()
+      setMessage('Complaint claimed successfully. The patient is now available in your Patients workspace.')
+      setPage('patients')
+    } catch (error) {
+      setMessage('Unable to claim complaint: ' + error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function signIn(event) {
     event.preventDefault()
     setAuthError('')
@@ -420,8 +454,26 @@ function App() {
 
     // An unverified Doctor applicant remains a parent-role account until approval.
     const doctorApplicant = authRole === 'doctor' && account.role === 'parent'
+    const sharedChildPortal = authRole === 'child' && account.role === 'parent'
 
-    if (account.role !== authRole && !doctorApplicant) {
+    if (sharedChildPortal) {
+      const { data: links, error: linkError } = await supabase
+        .from('guardian_children').select('child_id').eq('guardian_id', data.user.id)
+      if (linkError || !links?.length) {
+        await supabase.auth.signOut()
+        setAuthError(linkError?.message || 'No child is linked to this parent account yet.')
+        setBusy(false)
+        return
+      }
+      setPortalMode('child')
+      localStorage.setItem('neurobloom-portal', 'child')
+      setPage('games')
+    } else {
+      setPortalMode(account.role)
+      localStorage.setItem('neurobloom-portal', account.role)
+    }
+
+    if (account.role !== authRole && !doctorApplicant && !sharedChildPortal) {
       await supabase.auth.signOut()
       setAuthError(
         `This account is registered as ${account.role}. Select the matching sign-in role.`
@@ -616,6 +668,8 @@ function App() {
 
   async function signOut() {
     await supabase.auth.signOut()
+    localStorage.removeItem('neurobloom-portal')
+    setPortalMode('parent')
     setProfile(null)
     setSession(null)
   }
@@ -1060,9 +1114,9 @@ function App() {
             {authMode === 'login' ? 'Sign in as' : 'Register as'}
             <select value={authRole} onChange={e => setAuthRole(e.target.value)}>
               <option value="parent">Parent</option>
+              {authMode === 'login' && <option value="child">Child</option>}
               <option value="doctor">Doctor</option>
-              <option value="child">Child</option>
-              <option value="administrator">Administrator</option>
+              {authMode === 'login' && <option value="administrator">Administrator</option>}
             </select>
           </label>
           {authMode === 'signup' && (
@@ -1171,7 +1225,7 @@ function App() {
 
   const currentNavigation = isAdmin
     ? [{ id: 'overview', label: 'Overview', icon: Activity }, ...adminNavigation, { id: 'resources', label: 'Clinical resources', icon: BookOpen }]
-    : isParent ? parentNavigation : navigation
+    : isChild ? childNavigation : isParent ? parentNavigation : navigation
 
   const count = value => Number(value || 0)
 
@@ -1209,14 +1263,26 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <button className="mobile-menu" onClick={() => setMobileMenu(true)}><Menu /></button>
-          <div><span className="eyebrow">NEUROBLOOM / {isAdmin ? 'ADMIN' : 'DOCTOR'}</span><h1>{currentNavigation.find(n => n.id === page)?.label || 'Workspace'}</h1></div>
+          <div><span className="eyebrow">NEUROBLOOM / {isAdmin ? 'ADMIN' : isChild ? 'CHILD' : isParent ? 'PARENT' : 'DOCTOR'}</span><h1>{currentNavigation.find(n => n.id === page)?.label || 'Workspace'}</h1></div>
           <div className="top-actions">
-            <span className="role-pill"><ShieldCheck size={14} /> {isAdmin ? 'Administrator' : 'Doctor'}</span>
+            <span className="role-pill"><ShieldCheck size={14} /> {isAdmin ? 'Administrator' : isChild ? 'Child portal' : isParent ? 'Parent portal' : 'Doctor'}</span>
             <button className="icon-button" onClick={loadWorkspace} title="Refresh"><RefreshCw size={18} /></button>
           </div>
         </header>
 
         {message && <div className="global-message"><AlertTriangle size={17} /> <span>{message}</span><button onClick={() => setMessage('')}><X size={16} /></button></div>}
+
+        {(page === 'patients' || page === 'games' ||
+          page === 'contact-care' || page === 'family-workflow') &&
+          (isParent || isChild) && (
+            <PortalWorkflows
+              session={session}
+              profile={profile}
+              mode={isChild ? 'child' : 'parent'}
+              view={page}
+            />
+        )}
+        {page === 'doctor-inbox' && isDoctor && <PortalWorkflows client={supabase} session={session} profile={profile} mode="doctor" />}
 
         {page === 'overview' && (
           <section className="page-content">
@@ -1273,7 +1339,7 @@ function App() {
           </section>
         )}
 
-        {page === 'patients' && isParent && (
+        {page === 'patients' && isParent && false && (
           <section className="page-content">
             <div className="section-toolbar">
               <div><h2>My children</h2><p>Children linked to your parent or guardian account.</p></div>
@@ -1301,6 +1367,79 @@ function App() {
               {filteredPatients.map(p => <tr key={p.id}><td><strong>{p.display_name}</strong></td><td><code>{p.patient_code}</code></td><td>{p.date_of_birth || 'Not provided'}</td><td>{new Date(p.created_at).toLocaleDateString()}</td><td><button className="small-button" onClick={() => { setSelectedPatient(p.id); setPage('assessments') }}>Review <ChevronRight size={14} /></button></td></tr>)}
               {!filteredPatients.length && <tr><td colSpan="5" className="empty-cell">No accessible patients found. Patient access is managed through verified doctor assignments.</td></tr>}
             </tbody></table></div>
+          </section>
+        )}
+
+        {page === 'complaints' && isDoctor && (
+          <section className="page-content">
+            <div className="section-toolbar">
+              <div>
+                <h2>Parent complaint inbox</h2>
+                <p>Review parent concerns and claim available cases.</p>
+              </div>
+              <button className="secondary" onClick={loadWorkspace} disabled={busy}>
+                <RefreshCw size={15} /> Refresh inbox
+              </button>
+            </div>
+
+            <div className="panel table-panel">
+              {!complaints.length ? (
+                <div className="empty-cell">No complaints are currently available to your account.</div>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Complaint</th>
+                      <th>Patient</th>
+                      <th>Urgency</th>
+                      <th>Submitted</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {complaints.map(c => {
+                      const available =
+                        !c.assigned_doctor_id &&
+                        ['submitted', 'available'].includes(c.status)
+                      const patient = patients.find(p => p.id === c.child_id)
+
+                      return (
+                        <tr key={c.id}>
+                          <td>
+                            <strong>{c.subject || 'Parent concern'}</strong>
+                            <div className="muted">{c.complaint || 'No description provided.'}</div>
+                          </td>
+                          <td>
+                            {patient
+                              ? <><strong>{patient.display_name}</strong><div><code>{patient.patient_code}</code></div></>
+                              : <code>Awaiting assignment</code>}
+                          </td>
+                          <td>{c.urgency || 'Not specified'}</td>
+                          <td>{c.created_at ? new Date(c.created_at).toLocaleDateString() : '?'}</td>
+                          <td>{String(c.status || '').replaceAll('_', ' ')}</td>
+                          <td>
+                            {available ? (
+                              <button
+                                className="small-button"
+                                disabled={busy}
+                                onClick={() => claimComplaint(c.id)}
+                              >
+                                {busy ? 'Claiming...' : 'Claim complaint'}
+                              </button>
+                            ) : c.assigned_doctor_id === session?.user?.id ? (
+                              <span className="status-chip">Assigned to you</span>
+                            ) : (
+                              <span className="muted">Not available</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </section>
         )}
 
@@ -1357,7 +1496,7 @@ function App() {
           </section>
         )}
 
-        {page === 'games' && (
+        {page === 'games' && !isParent && !isChild && (
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Published game catalogue</h2><p>Starter educational cognitive activities. Not validated treatments or diagnostic instruments.</p></div><span className="status-chip">{games.length} published</span></div>
             <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? '—'}–{g.age_max_months ?? '—'} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || 'Use adult supervision and adapt to the child’s needs.'}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: g.id }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
