@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
   Activity, ShieldCheck, Users, ClipboardList, Gamepad2, CalendarDays,
@@ -92,8 +93,19 @@ const adminNavigation = [
 const parentNavigation = [
   { id: 'overview', label: 'Family overview', icon: Activity },
   { id: 'patients', label: 'My children', icon: Users },
-  { id: 'games', label: 'Activity catalogue', icon: Gamepad2 },
+  { id: 'games', label: 'Assigned activities', icon: Gamepad2 },
+  { id: 'appointments', label: 'Appointments', icon: CalendarDays },
+  { id: 'careplans', label: 'Care plans', icon: ClipboardList },
+  { id: 'prescriptions', label: 'Prescriptions', icon: Pill },
+  { id: 'reports', label: 'Progress reports', icon: ChartNoAxesCombined },
+  { id: 'complaints', label: 'Contact care team', icon: FileText },
   { id: 'resources', label: 'Resources', icon: BookOpen }
+]
+
+const childNavigation = [
+  { id: 'overview', label: 'My dashboard', icon: Activity },
+  { id: 'child-activities', label: 'My activities', icon: Gamepad2 },
+  { id: 'resources', label: 'Learning resources', icon: BookOpen }
 ]
 
 const emptyForm = {
@@ -110,7 +122,13 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [authMode, setAuthMode] = useState('login')
   const [authRole, setAuthRole] = useState('parent')
-  const [doctorApplication, setDoctorApplication] = useState({ legal_name: '', qualification: '', registration_number: '', medical_council: '', jurisdiction: 'India' })
+  const [doctorApplication, setDoctorApplication] = useState({
+    legal_name: '',
+    qualification: '',
+    registration_number: '',
+    medical_council: '',
+    jurisdiction: 'India'
+  })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -134,41 +152,80 @@ function App() {
   const [auditLogs, setAuditLogs] = useState([])
   const [verifiedDoctors, setVerifiedDoctors] = useState([])
   const [parentAccounts, setParentAccounts] = useState([])
+  const [childAccounts, setChildAccounts] = useState([])
+  const [linkedChildId, setLinkedChildId] = useState('')
+  const [childLinkSelections, setChildLinkSelections] = useState({})
+  const [complaintForm, setComplaintForm] = useState({
+    child_id: '',
+    subject: '',
+    complaint: '',
+    onset_date: '',
+    urgency: 'routine'
+  })
   const [patientForm, setPatientForm] = useState({
-    display_name: '', date_of_birth: '', sex: '', notes: '',
-    guardian_id: '', doctor_id: ''
+    display_name: '',
+    date_of_birth: '',
+    sex: '',
+    notes: '',
+    guardian_id: '',
+    doctor_id: ''
   })
   const [search, setSearch] = useState('')
   const [selectedPatient, setSelectedPatient] = useState('')
   const [selectedGame, setSelectedGame] = useState('')
   const [assignmentForm, setAssignmentForm] = useState({
-    child_id: '', game_id: '', care_plan_id: '', instructions: '',
-    difficulty: 'beginner', sessions_per_week: 3,
-    session_limit_minutes: 15, start_date: '', end_date: ''
+    child_id: '',
+    game_id: '',
+    care_plan_id: '',
+    instructions: '',
+    difficulty: 'beginner',
+    sessions_per_week: 3,
+    session_limit_minutes: 15,
+    start_date: '',
+    end_date: ''
   })
   const [clinicalForm, setClinicalForm] = useState({
-    child_id: '', presenting_history: '', developmental_history: '',
-    examination_notes: '', clinical_findings: '',
-    clinician_assessment: '', differential_considerations: '',
-    limitations: '', follow_up_plan: ''
+    child_id: '',
+    presenting_history: '',
+    developmental_history: '',
+    examination_notes: '',
+    clinical_findings: '',
+    clinician_assessment: '',
+    differential_considerations: '',
+    limitations: '',
+    follow_up_plan: ''
   })
   const [planForm, setPlanForm] = useState(emptyForm)
   const [prescriptionForm, setPrescriptionForm] = useState({
-    child_id: '', care_plan_id: '', prescription_type: 'activity',
-    title: '', instructions: '', medication_name: '',
-    dosage: '', route: '', frequency: '', duration: ''
+    child_id: '',
+    care_plan_id: '',
+    prescription_type: 'activity',
+    title: '',
+    instructions: '',
+    medication_name: '',
+    dosage: '',
+    route: '',
+    frequency: '',
+    duration: ''
   })
   const [appointmentForm, setAppointmentForm] = useState({
-    child_id: '', scheduled_at: '', appointment_type: 'follow_up',
-    priority: 'routine', notes: ''
+    child_id: '',
+    scheduled_at: '',
+    appointment_type: 'follow_up',
+    priority: 'routine',
+    notes: ''
   })
   const [referralForm, setReferralForm] = useState({
-    child_id: '', specialty: '', reason: '', destination: ''
+    child_id: '',
+    specialty: '',
+    reason: '',
+    destination: ''
   })
 
   const isAdmin = profile?.role === 'administrator'
   const isDoctor = profile?.role === 'doctor'
   const isParent = profile?.role === 'parent'
+  const isChild = profile?.role === 'child'
   const isActive = profile?.account_status === 'active'
 
   useEffect(() => {
@@ -237,60 +294,102 @@ function App() {
     setBusy(true)
     setMessage('')
 
-    const tasks = [
-      ['games', () => supabase.from('game_catalog').select('*').eq('is_published', true).order('skill_category').order('name')],
-      ['appointments', () => supabase.from('appointments').select('*').order('scheduled_at', { ascending: true }).limit(100)],
-      ['complaints', () => supabase.from('parent_complaints').select('*').order('created_at', { ascending: false }).limit(100)],
-      ['reports', () => supabase.from('progress_reports').select('*').order('created_at', { ascending: false }).limit(100)],
-      ['assessments', () => supabase.from('clinical_assessments').select('*').order('created_at', { ascending: false }).limit(100)],
-      ['carePlans', () => supabase.from('care_plans').select('*').order('created_at', { ascending: false }).limit(100)],
-      ['prescriptions', () => supabase.from('prescriptions').select('*').order('created_at', { ascending: false }).limit(100)],
-      ['assignments', () => supabase.from('game_assignments').select('*').order('created_at', { ascending: false }).limit(100)],
-      ['referrals', () => supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(100)]
-    ]
+    try {
+      const tasks = []
+      const add = (key, query) => tasks.push([key, query])
 
-    tasks.push(
-      ['patients', () => supabase.from('children').select('*').order('created_at', { ascending: false }).limit(200)]
-    )
+      if (isAdmin) {
+        add('games', () => supabase.from('game_catalog').select('*').order('skill_category').order('name'))
+        add('patients', () => supabase.from('children').select('*').order('created_at', { ascending: false }).limit(200))
+        add('users', () => supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(200))
+        add('doctorVerifications', () => supabase.from('doctor_verifications').select('*').order('created_at', { ascending: false }))
+        add('auditLogs', () => supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200))
+        add('parentAccounts', () => supabase.from('profiles').select('id, full_name, email').eq('role', 'parent').eq('account_status', 'active').order('full_name'))
+        add('verifiedDoctors', () => supabase.from('profiles').select('id, full_name, email').eq('role', 'doctor').eq('account_status', 'active').order('full_name'))
+        add('childAccounts', () => supabase.from('child_accounts').select('*'))
+      } else if (isDoctor) {
+        add('games', () => supabase.from('game_catalog').select('*').eq('is_published', true).order('skill_category').order('name'))
+        add('patients', () => supabase.from('children').select('*').order('created_at', { ascending: false }).limit(200))
+        add('appointments', () => supabase.from('appointments').select('*').order('scheduled_at', { ascending: true }).limit(100))
+        add('complaints', () => supabase.from('parent_complaints').select('*').order('created_at', { ascending: false }).limit(100))
+        add('reports', () => supabase.from('progress_reports').select('*').order('created_at', { ascending: false }).limit(100))
+        add('assessments', () => supabase.from('clinical_assessments').select('*').order('created_at', { ascending: false }).limit(100))
+        add('carePlans', () => supabase.from('care_plans').select('*').order('created_at', { ascending: false }).limit(100))
+        add('prescriptions', () => supabase.from('prescriptions').select('*').order('created_at', { ascending: false }).limit(100))
+        add('assignments', () => supabase.from('game_assignments').select('*').order('created_at', { ascending: false }).limit(100))
+        add('referrals', () => supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(100))
+      } else if (isParent) {
+        add('patients', () => supabase.from('children').select('*').order('created_at', { ascending: false }))
+        add('games', () => supabase.from('game_catalog').select('*').eq('is_published', true).order('name'))
+        add('appointments', () => supabase.from('appointments').select('*').order('scheduled_at', { ascending: true }).limit(100))
+        add('complaints', () => supabase.from('parent_complaints').select('*').order('created_at', { ascending: false }).limit(100))
+        add('reports', () => supabase.from('progress_reports').select('*').order('created_at', { ascending: false }).limit(100))
+        add('carePlans', () => supabase.from('care_plans').select('*').order('created_at', { ascending: false }).limit(100))
+        add('prescriptions', () => supabase.from('prescriptions').select('*').order('created_at', { ascending: false }).limit(100))
+        add('assignments', () => supabase.from('game_assignments').select('*').order('created_at', { ascending: false }).limit(100))
+      } else if (isChild) {
+        const { data: link, error: linkError } = await supabase
+          .from('child_accounts')
+          .select('child_id')
+          .eq('user_id', session.user.id)
+          .maybeSingle()
 
-    if (isAdmin) {
-      tasks.push(
-        ['users', () => supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(200)],
-        ['doctorVerifications', () => supabase.from('doctor_verifications').select('*').order('created_at', { ascending: false })],
-        ['auditLogs', () => supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(200)],
-        ['parentAccounts', () => supabase.from('profiles').select('id, full_name, email').eq('role', 'parent').eq('account_status', 'active').order('full_name')],
-        ['verifiedDoctors', () => supabase.from('profiles').select('id, full_name, email').eq('role', 'doctor').eq('account_status', 'active').order('full_name')]
+        if (linkError) throw new Error('Unable to load your child account link: ' + linkError.message)
+
+        const childId = link?.child_id || ''
+        setLinkedChildId(childId)
+
+        if (childId) {
+          add('patients', () => supabase.from('children').select('*').eq('id', childId))
+          add('assignments', () => supabase.from('game_assignments').select('*').eq('child_id', childId).order('created_at', { ascending: false }))
+          add('games', () => supabase.from('game_catalog').select('*').eq('is_published', true).order('name'))
+        } else {
+          setPatients([])
+          setAssignments([])
+          setGames([])
+        }
+      }
+
+      const results = await Promise.all(
+        tasks.map(async ([key, query]) => [key, await query()])
       )
-    }
 
-    const results = await Promise.all(
-      tasks.map(async ([key, fn]) => [key, await fn()])
-    )
-
-    const failures = []
-    for (const [key, result] of results) {
-      if (result.error) {
-        failures.push(`${key}: ${result.error.message}`)
-        continue
-      }
       const setters = {
-        games: setGames, appointments: setAppointments,
-        complaints: setComplaints, reports: setReports,
-        assessments: setAssessments, carePlans: setCarePlans,
-        prescriptions: setPrescriptions, assignments: setAssignments,
-        referrals: setReferrals, users: setUsers,
+        games: setGames,
+        appointments: setAppointments,
+        complaints: setComplaints,
+        reports: setReports,
+        assessments: setAssessments,
+        carePlans: setCarePlans,
+        prescriptions: setPrescriptions,
+        assignments: setAssignments,
+        referrals: setReferrals,
+        users: setUsers,
         doctorVerifications: setDoctorVerifications,
-        auditLogs: setAuditLogs, patients: setPatients,
-        parentAccounts: setParentAccounts, verifiedDoctors: setVerifiedDoctors
+        auditLogs: setAuditLogs,
+        patients: setPatients,
+        parentAccounts: setParentAccounts,
+        verifiedDoctors: setVerifiedDoctors,
+        childAccounts: setChildAccounts
       }
-      setters[key]?.(result.data ?? [])
-    }
 
-    if (failures.length) {
-      setMessage('Some sections could not load: ' + failures.join(' | '))
-    }
+      const failures = []
+      for (const [key, result] of results) {
+        if (result.error) {
+          failures.push(`${key}: ${result.error.message}`)
+        } else {
+          setters[key]?.(result.data ?? [])
+        }
+      }
 
-    setBusy(false)
+      if (failures.length) {
+        setMessage('Some sections could not load: ' + failures.join(' | '))
+      }
+    } catch (error) {
+      setMessage(error.message || 'Unable to load workspace data.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function signIn(event) {
@@ -499,8 +598,12 @@ function App() {
       })
 
       setPatientForm({
-        display_name: '', date_of_birth: '', sex: '', notes: '',
-        guardian_id: '', doctor_id: ''
+        display_name: '',
+        date_of_birth: '',
+        sex: '',
+        notes: '',
+        guardian_id: '',
+        doctor_id: ''
       })
       setMessage('Patient registered successfully. Patient ID: ' + child.patient_code)
       await loadWorkspace()
@@ -549,10 +652,15 @@ function App() {
       await audit('clinical_assessment_created', 'clinical_assessments', data.id)
       setMessage('Assessment saved as a draft. Review and sign it after completing your clinical review.')
       setClinicalForm({
-        child_id: '', presenting_history: '', developmental_history: '',
-        examination_notes: '', clinical_findings: '',
-        clinician_assessment: '', differential_considerations: '',
-        limitations: '', follow_up_plan: ''
+        child_id: '',
+        presenting_history: '',
+        developmental_history: '',
+        examination_notes: '',
+        clinical_findings: '',
+        clinician_assessment: '',
+        differential_considerations: '',
+        limitations: '',
+        follow_up_plan: ''
       })
       await loadWorkspace()
     }
@@ -613,9 +721,16 @@ function App() {
       await audit('prescription_draft_created', 'prescriptions', data.id)
       setMessage('Prescription draft saved. The clinician must review and issue it.')
       setPrescriptionForm({
-        child_id: '', care_plan_id: '', prescription_type: 'activity',
-        title: '', instructions: '', medication_name: '',
-        dosage: '', route: '', frequency: '', duration: ''
+        child_id: '',
+        care_plan_id: '',
+        prescription_type: 'activity',
+        title: '',
+        instructions: '',
+        medication_name: '',
+        dosage: '',
+        route: '',
+        frequency: '',
+        duration: ''
       })
       await loadWorkspace()
     }
@@ -643,9 +758,15 @@ function App() {
       await audit('game_assignment_created', 'game_assignments', data.id)
       setMessage('Game assigned successfully.')
       setAssignmentForm({
-        child_id: '', game_id: '', care_plan_id: '', instructions: '',
-        difficulty: 'beginner', sessions_per_week: 3,
-        session_limit_minutes: 15, start_date: '', end_date: ''
+        child_id: '',
+        game_id: '',
+        care_plan_id: '',
+        instructions: '',
+        difficulty: 'beginner',
+        sessions_per_week: 3,
+        session_limit_minutes: 15,
+        start_date: '',
+        end_date: ''
       })
       await loadWorkspace()
     }
@@ -660,7 +781,7 @@ function App() {
       .from('appointments')
       .insert({
         ...appointmentForm,
-        doctor_id: session.user.id,
+        doctor_id: isDoctor ? session.user.id : null,
         created_by: session.user.id,
         status: 'requested'
       })
@@ -673,6 +794,86 @@ function App() {
       setMessage('Appointment request saved.')
       await loadWorkspace()
     }
+    setBusy(false)
+  }
+
+  async function submitComplaint(event) {
+    event.preventDefault()
+
+    if (!complaintForm.child_id || !complaintForm.subject.trim() || !complaintForm.complaint.trim()) {
+      setMessage('Select a child and complete the subject and message.')
+      return
+    }
+
+    setBusy(true)
+
+    const { data, error } = await supabase
+      .from('parent_complaints')
+      .insert({
+        ...complaintForm,
+        subject: complaintForm.subject.trim(),
+        complaint: complaintForm.complaint.trim(),
+        submitted_by: session.user.id,
+        status: 'submitted'
+      })
+      .select()
+      .single()
+
+    if (error) {
+      setMessage('Complaint could not be submitted: ' + error.message)
+    } else {
+      await audit('parent_complaint_submitted', 'parent_complaints', data.id)
+      setComplaintForm({ child_id: '', subject: '', complaint: '', onset_date: '', urgency: 'routine' })
+      setMessage('Your message has been submitted to the care team.')
+      await loadWorkspace()
+    }
+
+    setBusy(false)
+  }
+
+  async function linkChildAccount(userId, childId) {
+    if (!isAdmin || !userId || !childId) return
+
+    const childUser = users.find(u => u.id === userId)
+
+    if (!childUser || childUser.role !== 'child' || childUser.account_status !== 'active') {
+      setMessage('Only an existing active Child account can be linked.')
+      return
+    }
+
+    const alreadyLinked = childAccounts.some(
+      link => link.user_id === userId || link.child_id === childId
+    )
+
+    if (alreadyLinked) {
+      setMessage('This account or patient is already linked. Each child login and patient record can have only one link.')
+      return
+    }
+
+    const confirmed = window.confirm('Link this active Child login to the selected patient record?')
+    if (!confirmed) return
+
+    setBusy(true)
+
+    const { data, error } = await supabase
+      .from('child_accounts')
+      .insert({
+        user_id: userId,
+        child_id: childId,
+        linked_by: session.user.id
+      })
+      .select()
+      .single()
+
+    if (error) {
+      setMessage('Child account link failed: ' + error.message)
+    } else {
+      await audit('child_account_linked', 'child_accounts', data.user_id, { child_id: childId })
+      setMessage('Child login linked successfully.')
+      setChildLinkSelections(prev => ({ ...prev, [userId]: '' }))
+      await loadWorkspace()
+    }
+
     setBusy(false)
   }
 
@@ -837,7 +1038,7 @@ function App() {
     )
   }
 
-  if (loading) return <div className="loading-screen"><Activity className="spin" /> Loading NeuroBloomâ€¦</div>
+  if (loading) return <div className="loading-screen"><Activity className="spin" /> Loading NeuroBloom…</div>
 
   if (!session) {
     return (
@@ -871,7 +1072,7 @@ function App() {
           <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></label>
           {authError && <div className="notice">{authError}</div>}
           <button className="primary full" disabled={busy}>
-            {busy ? 'Please waitâ€¦' : authMode === 'login' ? 'Sign in' : 'Register'}
+            {busy ? 'Please wait…' : authMode === 'login' ? 'Sign in' : 'Register'}
           </button>
           <button type="button" className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError('') }}>
             {authMode === 'login' ? 'Create an account' : 'Back to sign in'}
@@ -888,7 +1089,7 @@ function App() {
   }
 
   if (!profile) {
-    return <div className="loading-screen"><ShieldCheck /> Checking account permissionsâ€¦ {authError}</div>
+    return <div className="loading-screen"><ShieldCheck /> Checking account permissions… {authError}</div>
   }
 
   if (!isActive) {
@@ -956,7 +1157,7 @@ function App() {
             {authError && <div className="notice">{authError}</div>}
 
             <button className="primary full" disabled={busy}>
-              {busy ? 'Submittingâ€¦' : 'Submit Doctor verification'}
+              {busy ? 'Submitting…' : 'Submit Doctor verification'}
             </button>
           </form>
 
@@ -1107,7 +1308,7 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Clinical assessment</h2><p>Document clinician observations and assessment. Saving creates a draft.</p></div></div>
             <form className="panel form-panel" onSubmit={submitAssessment}>
-              <label>Patient<select required value={clinicalForm.child_id} onChange={e => setClinicalForm({ ...clinicalForm, child_id: e.target.value })}><option value="">Select assigned patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={clinicalForm.child_id} onChange={e => setClinicalForm({ ...clinicalForm, child_id: e.target.value })}><option value="">Select assigned patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
               <label>Presenting history<textarea value={clinicalForm.presenting_history} onChange={e => setClinicalForm({ ...clinicalForm, presenting_history: e.target.value })} /></label>
               <label>Developmental history<textarea value={clinicalForm.developmental_history} onChange={e => setClinicalForm({ ...clinicalForm, developmental_history: e.target.value })} /></label>
               <label>Examination notes<textarea value={clinicalForm.examination_notes} onChange={e => setClinicalForm({ ...clinicalForm, examination_notes: e.target.value })} /></label>
@@ -1126,7 +1327,7 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Care plans</h2><p>Create a clinician-authored care plan for an assigned patient.</p></div></div>
             <form className="panel form-panel" onSubmit={submitCarePlan}>
-              <label>Patient<select required value={planForm.child_id} onChange={e => setPlanForm({ ...planForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={planForm.child_id} onChange={e => setPlanForm({ ...planForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
               <label>Plan title<input required value={planForm.title} onChange={e => setPlanForm({ ...planForm, title: e.target.value })} /></label>
               <label>Clinical instructions and goals<textarea required value={planForm.instructions} onChange={e => setPlanForm({ ...planForm, instructions: e.target.value })} /></label>
               <div className="form-row"><label>Start date<input type="date" value={planForm.start_date} onChange={e => setPlanForm({ ...planForm, start_date: e.target.value })} /></label><label>Review date<input type="date" value={planForm.review_date} onChange={e => setPlanForm({ ...planForm, review_date: e.target.value })} /></label></div>
@@ -1141,7 +1342,7 @@ function App() {
             <div className="notice warning"><AlertTriangle size={18} /> Medication information must be entered and verified by the treating clinician. NeuroBloom does not recommend drugs or calculate doses.</div>
             <form className="panel form-panel" onSubmit={submitPrescription}>
               <h3>Prescription authoring</h3>
-              <label>Patient<select required value={prescriptionForm.child_id} onChange={e => setPrescriptionForm({ ...prescriptionForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={prescriptionForm.child_id} onChange={e => setPrescriptionForm({ ...prescriptionForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
               <label>Prescription type<select value={prescriptionForm.prescription_type} onChange={e => setPrescriptionForm({ ...prescriptionForm, prescription_type: e.target.value })}><option value="activity">Activity</option><option value="therapy">Therapy</option><option value="medication">Medication</option><option value="other">Other</option></select></label>
               <label>Title<input required value={prescriptionForm.title} onChange={e => setPrescriptionForm({ ...prescriptionForm, title: e.target.value })} /></label>
               {prescriptionForm.prescription_type === 'medication' && <>
@@ -1159,7 +1360,7 @@ function App() {
         {page === 'games' && (
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Published game catalogue</h2><p>Starter educational cognitive activities. Not validated treatments or diagnostic instruments.</p></div><span className="status-chip">{games.length} published</span></div>
-            <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? 'â€”'}â€“{g.age_max_months ?? 'â€”'} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || 'Use adult supervision and adapt to the childâ€™s needs.'}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: g.id }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
+            <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? '—'}–{g.age_max_months ?? '—'} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || 'Use adult supervision and adapt to the child’s needs.'}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: g.id }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
           </section>
         )}
 
@@ -1167,8 +1368,8 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Prescribe game activities</h2><p>Assign an activity to a patient under your verified care.</p></div></div>
             <form className="panel form-panel" onSubmit={submitAssignment}>
-              <label>Patient<select required value={assignmentForm.child_id} onChange={e => setAssignmentForm({ ...assignmentForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
-              <label>Published game<select required value={assignmentForm.game_id} onChange={e => setAssignmentForm({ ...assignmentForm, game_id: e.target.value })}><option value="">Select activity</option>{games.map(g => <option key={g.id} value={g.id}>{g.game_code} â€” {g.name} ({g.skill_category})</option>)}</select></label>
+              <label>Patient<select required value={assignmentForm.child_id} onChange={e => setAssignmentForm({ ...assignmentForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} — {p.patient_code}</option>)}</select></label>
+              <label>Published game<select required value={assignmentForm.game_id} onChange={e => setAssignmentForm({ ...assignmentForm, game_id: e.target.value })}><option value="">Select activity</option>{games.map(g => <option key={g.id} value={g.id}>{g.game_code} — {g.name} ({g.skill_category})</option>)}</select></label>
               <label>Care plan (optional)<select value={assignmentForm.care_plan_id} onChange={e => setAssignmentForm({ ...assignmentForm, care_plan_id: e.target.value })}><option value="">No linked care plan</option>{carePlans.filter(p => p.child_id === assignmentForm.child_id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
               <div className="form-row"><label>Difficulty<select value={assignmentForm.difficulty} onChange={e => setAssignmentForm({ ...assignmentForm, difficulty: e.target.value })}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Sessions per week<input type="number" min="1" max="14" value={assignmentForm.sessions_per_week} onChange={e => setAssignmentForm({ ...assignmentForm, sessions_per_week: e.target.value })} /></label><label>Session limit (minutes)<input type="number" min="1" max="60" value={assignmentForm.session_limit_minutes} onChange={e => setAssignmentForm({ ...assignmentForm, session_limit_minutes: e.target.value })} /></label></div>
               <div className="form-row"><label>Start date<input type="date" value={assignmentForm.start_date} onChange={e => setAssignmentForm({ ...assignmentForm, start_date: e.target.value })} /></label><label>End date<input type="date" value={assignmentForm.end_date} onChange={e => setAssignmentForm({ ...assignmentForm, end_date: e.target.value })} /></label></div>
@@ -1251,7 +1452,7 @@ function App() {
                   onChange={e => setPatientForm({ ...patientForm, guardian_id: e.target.value })}>
                   <option value="">Select an active parent account</option>
                   {parentAccounts.map(u => <option key={u.id} value={u.id}>
-                    {u.full_name || 'Unnamed parent'} ? {u.email}
+                    {u.full_name || 'Unnamed parent'} · {u.email}
                   </option>)}
                 </select>
               </label>
@@ -1264,7 +1465,7 @@ function App() {
                       v.doctor_id === d.id && v.verification_status === 'verified'
                     )
                   ).map(d => <option key={d.id} value={d.id}>
-                    {d.full_name || 'Doctor'} ? {d.email}
+                    {d.full_name || 'Doctor'} · {d.email}
                   </option>)}
                 </select>
               </label>
@@ -1273,7 +1474,7 @@ function App() {
                   onChange={e => setPatientForm({ ...patientForm, notes: e.target.value })} />
               </label>
               <button className="primary" disabled={busy || !parentAccounts.length}>
-                <Plus size={16} /> {busy ? 'Registering?' : 'Register patient'}
+                <Plus size={16} /> {busy ? 'Registering…' : 'Register patient'}
               </button>
               {!parentAccounts.length && <p className="muted">No active parent accounts are available. A parent must register first.</p>}
             </form>
@@ -1306,7 +1507,7 @@ function App() {
           <section className="page-content">
             <h2>User and account management</h2><p className="muted">Restrict role changes to authorized administrators. Verify professional credentials separately.</p>
             <div className="panel table-panel"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Account status</th><th>Change role</th><th>Account</th></tr></thead><tbody>
-              {users.map(u => <tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td><Status value={u.role} /></td><td><Status value={u.account_status} /></td><td><select disabled={u.id === session.user.id || u.role === 'doctor' || u.role === 'administrator'} value={u.role} onChange={e => updateUser(u.id, 'role', e.target.value)}><option value="parent">Parent</option><option value="child">Child</option></select></td><td><select disabled={u.id === session.user.id} value={u.account_status} onChange={e => updateUser(u.id, 'account_status', e.target.value)}><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option></select></td></tr>)}
+              {users.map(u => <tr key={u.id}><td>{u.full_name}</td><td>{u.email}</td><td><Status value={u.role} /></td><td><Status value={u.account_status} /></td><td><span className="muted">Role changes restricted</span></td><td><select disabled={u.id === session.user.id} value={u.account_status} onChange={e => updateUser(u.id, 'account_status', e.target.value)}><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option><option value="rejected">Rejected</option></select></td></tr>)}
             </tbody></table></div>
           </section>
         )}
@@ -1328,7 +1529,7 @@ function Status({ value }) {
 }
 
 function RecordList({ title, rows = [], patients = [] }) {
-  const patientName = id => patients.find(p => p.id === id)?.display_name || id || 'â€”'
+  const patientName = id => patients.find(p => p.id === id)?.display_name || id || '—'
   return (
     <section className="panel record-panel">
       <div className="panel-heading"><h3>{title}</h3><span>{rows.length} records</span></div>
