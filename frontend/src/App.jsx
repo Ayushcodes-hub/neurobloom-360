@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import {
   Activity, ShieldCheck, Users, ClipboardList, Gamepad2, CalendarDays,
@@ -10,6 +10,7 @@ import {
 import './App.css'
 import PortalWorkflows from './PortalWorkflows'
 
+import AnalyticsDashboard from './AnalyticsDashboard'
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
@@ -80,7 +81,8 @@ const navigation = [
   { id: 'appointments', label: 'Appointments', icon: CalendarDays },
   { id: 'referrals', label: 'Referrals', icon: ExternalLink },
   { id: 'reports', label: 'Progress reports', icon: ChartNoAxesCombined },
-  { id: 'doctor-inbox', label: 'Parent complaint inbox', icon: FileText },
+  { id: 'analytics', label: 'Analytics dashboard', icon: ChartNoAxesCombined },
+  { id: 'doctor-inbox', label: 'Assigned conversations', icon: FileText },
   { id: 'resources', label: 'Clinical resources', icon: BookOpen }
 ]
 
@@ -100,15 +102,15 @@ const parentNavigation = [
   { id: 'careplans', label: 'Care plans', icon: ClipboardList },
   { id: 'prescriptions', label: 'Prescriptions', icon: Pill },
   { id: 'reports', label: 'Progress reports', icon: ChartNoAxesCombined },
+  { id: 'analytics', label: 'Analytics dashboard', icon: ChartNoAxesCombined },
   { id: 'contact-care', label: 'Contact care team', icon: HeartPulse },
-  { id: 'resources', label: 'Resources', icon: BookOpen },
+  { id: 'resources', label: 'Family safety resources', icon: BookOpen },
   { id: 'family-workflow', label: 'Family care centre', icon: Stethoscope }
 ]
 
 const childNavigation = [
   { id: 'overview', label: 'Welcome', icon: Activity },
-  { id: 'games', label: 'My activities', icon: Gamepad2 },
-  { id: 'resources', label: 'Resources', icon: BookOpen }
+  { id: 'games', label: 'My activities', icon: Gamepad2 }
 ]
 
 const emptyForm = {
@@ -269,7 +271,7 @@ function App() {
 
   useEffect(() => {
     if (profile && isActive) loadWorkspace()
-  }, [profile?.id, profile?.account_status, profile?.role])
+  }, [profile?.id, profile?.account_status, profile?.role, portalMode])
 
   async function loadProfile() {
     setLoading(true)
@@ -327,25 +329,51 @@ function App() {
         add('games', () => supabase.from('game_catalog').select('*').eq('is_published', true).order('name'))
         add('appointments', () => supabase.from('appointments').select('*').order('scheduled_at', { ascending: true }).limit(100))
         add('complaints', () => supabase.from('parent_complaints').select('*').order('created_at', { ascending: false }).limit(100))
-        add('reports', () => supabase.from('progress_reports').select('*').order('created_at', { ascending: false }).limit(100))
+        add('reports', () => supabase.from('game_sessions').select('id, child_id, game_id, started_at, completed_at, duration_seconds, attempts, correct_responses, hints_used, completion_status, game_catalog(name)').order('started_at', { ascending: false }).limit(100))
         add('carePlans', () => supabase.from('care_plans').select('*').order('created_at', { ascending: false }).limit(100))
         add('prescriptions', () => supabase.from('prescriptions').select('*').order('created_at', { ascending: false }).limit(100))
         add('assignments', () => supabase.from('game_assignments').select('*').order('created_at', { ascending: false }).limit(100))
       } else if (isChild) {
-        const { data: link, error: linkError } = await supabase
-          .from('child_accounts')
+        const { data: guardianLinks, error: guardianLinkError } = await supabase
+          .from('guardian_children')
           .select('child_id')
-          .eq('user_id', session.user.id)
-          .maybeSingle()
+          .eq('guardian_id', session.user.id)
 
-        if (linkError) throw new Error('Unable to load your child account link: ' + linkError.message)
+        if (guardianLinkError) throw new Error('Unable to load your child profiles: ' + guardianLinkError.message)
 
-        const childId = link?.child_id || ''
+        let childIds = (guardianLinks || []).map(link => link.child_id)
+        if (!childIds.length && profile?.role === 'parent') {
+          const { data: ownedChildren, error: ownedError } = await supabase
+            .from('children')
+            .select('id')
+            .eq('created_by', session.user.id)
+          if (ownedError) throw new Error('Unable to load child profiles: ' + ownedError.message)
+          childIds = (ownedChildren || []).map(child => child.id)
+
+          if (!childIds.length) {
+            const { data: linkedByParent, error: linkedByError } = await supabase
+              .from('child_accounts')
+              .select('child_id')
+              .eq('linked_by', session.user.id)
+            if (linkedByError) throw new Error('Unable to load linked child profiles: ' + linkedByError.message)
+            childIds = (linkedByParent || []).map(link => link.child_id)
+          }
+        }
+        if (!childIds.length && profile?.role === 'child') {
+          const { data: childLinks, error: childLinkError } = await supabase
+            .from('child_accounts')
+            .select('child_id')
+            .eq('user_id', session.user.id)
+          if (childLinkError) throw new Error('Unable to load child account link: ' + childLinkError.message)
+          childIds = (childLinks || []).map(link => link.child_id)
+        }
+
+        const childId = childIds[0] || ''
         setLinkedChildId(childId)
 
-        if (childId) {
-          add('patients', () => supabase.from('children').select('*').eq('id', childId))
-          add('assignments', () => supabase.from('game_assignments').select('*').eq('child_id', childId).order('created_at', { ascending: false }))
+        if (childIds.length) {
+          add('patients', () => supabase.from('children').select('*').in('id', childIds))
+          add('assignments', () => supabase.from('game_assignments').select('*').in('child_id', childIds).order('created_at', { ascending: false }))
           add('games', () => supabase.from('game_catalog').select('*').eq('is_published', true).order('name'))
         } else {
           setPatients([])
@@ -688,21 +716,25 @@ function App() {
   async function submitAssessment(event) {
     event.preventDefault()
     setBusy(true)
+    setMessage('')
 
-    const payload = {
-      ...clinicalForm,
-      doctor_id: session.user.id,
-      status: 'draft'
-    }
+    try {
+      const payload = {
+        ...clinicalForm,
+        child_id: clinicalForm.child_id,
+        doctor_id: session.user.id,
+        care_plan_id: clinicalForm.care_plan_id || null,
+        status: 'draft',
+      }
 
-    const { data, error } = await supabase
-      .from('clinical_assessments')
-      .insert(payload)
-      .select()
-      .single()
+      const { data, error } = await supabase
+        .from('clinical_assessments')
+        .insert(payload)
+        .select()
+        .single()
 
-    if (error) setMessage(error.message)
-    else {
+      if (error) throw error
+
       await audit('clinical_assessment_created', 'clinical_assessments', data.id)
       setMessage('Assessment saved as a draft. Review and sign it after completing your clinical review.')
       setClinicalForm({
@@ -717,8 +749,11 @@ function App() {
         follow_up_plan: ''
       })
       await loadWorkspace()
+    } catch (error) {
+      setMessage(error.message || 'Unable to save clinical assessment.')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
 
   async function submitCarePlan(event) {
@@ -764,6 +799,8 @@ function App() {
       .from('prescriptions')
       .insert({
         ...prescriptionForm,
+        child_id: prescriptionForm.child_id,
+        care_plan_id: prescriptionForm.care_plan_id || null,
         doctor_id: session.user.id,
         status: 'draft'
       })
@@ -1122,7 +1159,7 @@ function App() {
     )
   }
 
-  if (loading) return <div className="loading-screen"><Activity className="spin" /> Loading NeuroBloomâ€¦</div>
+  if (loading) return <div className="loading-screen"><Activity className="spin" /> Loading NeuroBloom ... </div>
 
   if (!session) {
     return (
@@ -1156,7 +1193,7 @@ function App() {
           <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={8} required /></label>
           {authError && <div className="notice">{authError}</div>}
           <button className="primary full" disabled={busy}>
-            {busy ? 'Please waitâ€¦' : authMode === 'login' ? 'Sign in' : 'Register'}
+            {busy ? 'Please wait ... ' : authMode === 'login' ? 'Sign in' : 'Register'}
           </button>
           <button type="button" className="text-button" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setAuthError('') }}>
             {authMode === 'login' ? 'Create an account' : 'Back to sign in'}
@@ -1173,7 +1210,7 @@ function App() {
   }
 
   if (!profile) {
-    return <div className="loading-screen"><ShieldCheck /> Checking account permissionsâ€¦ {authError}</div>
+    return <div className="loading-screen"><ShieldCheck /> Checking account permissions ...  {authError}</div>
   }
 
   if (!isActive) {
@@ -1241,7 +1278,7 @@ function App() {
             {authError && <div className="notice">{authError}</div>}
 
             <button className="primary full" disabled={busy}>
-              {busy ? 'Submittingâ€¦' : 'Submit Doctor verification'}
+              {busy ? 'Submitting ... ' : 'Submit Doctor verification'}
             </button>
           </form>
 
@@ -1254,21 +1291,21 @@ function App() {
   }
 
   const currentNavigation = isAdmin
-    ? [{ id: 'overview', label: 'Overview', icon: Activity }, ...adminNavigation, { id: 'resources', label: 'Clinical resources', icon: BookOpen }]
+    ? [{ id: 'overview', label: 'Overview', icon: Activity }, ...adminNavigation]
     : isChild ? childNavigation : isParent ? parentNavigation : navigation
 
   const count = value => Number(value || 0)
 
   return (
-    <div className="app-shell">
-      <aside className={`sidebar ${mobileMenu ? 'open' : ''}`}>
+    <div className={`app-shell ${isChild ? 'child-app-shell' : ''}`}>
+      <aside className={`sidebar ${isChild ? 'child-sidebar' : ''} ${mobileMenu ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="brand-mark small"><HeartPulse size={22} /></div>
-          <div><strong>NeuroBloom</strong><span>Clinical workspace</span></div>
+          <div className="brand-mark small">{isChild ? <Gamepad2 size={22} /> : <HeartPulse size={22} />}</div>
+          <div><strong>NeuroBloom</strong><span>{isChild ? 'Your activity world' : 'Clinical workspace'}</span></div>
           <button className="mobile-close" onClick={() => setMobileMenu(false)}><X /></button>
         </div>
 
-        <div className="workspace-label">{isAdmin ? 'ADMINISTRATION' : 'CLINICAL WORKSPACE'}</div>
+        <div className="workspace-label">{isChild ? 'PLAY WORLD' : isAdmin ? 'ADMINISTRATION' : 'CLINICAL WORKSPACE'}</div>
         <nav>
           {currentNavigation.map(item => {
             const Icon = item.icon
@@ -1295,6 +1332,21 @@ function App() {
           <button className="mobile-menu" onClick={() => setMobileMenu(true)}><Menu /></button>
           <div><span className="eyebrow">NEUROBLOOM / {isAdmin ? 'ADMIN' : isChild ? 'CHILD' : isParent ? 'PARENT' : 'DOCTOR'}</span><h1>{currentNavigation.find(n => n.id === page)?.label || 'Workspace'}</h1></div>
           <div className="top-actions">
+            {profile.role === 'parent' && (
+              <button
+                type="button"
+                className="small-button"
+                onClick={() => {
+                  const nextMode = isChild ? 'parent' : 'child'
+                  setPortalMode(nextMode)
+                  localStorage.setItem('neurobloom-portal', nextMode)
+                  setPage(nextMode === 'child' ? 'games' : 'overview')
+                  setMessage('Switched to the ' + (nextMode === 'child' ? 'Child' : 'Parent') + ' Portal. Your login is unchanged.')
+                }}
+              >
+                {isChild ? 'Switch to Parent Portal' : 'Switch to Child Portal'}
+              </button>
+            )}
             <span className="role-pill"><ShieldCheck size={14} /> {isAdmin ? 'Administrator' : isChild ? 'Child portal' : isParent ? 'Parent portal' : 'Doctor'}</span>
             <button className="icon-button" onClick={loadWorkspace} title="Refresh"><RefreshCw size={18} /></button>
           </div>
@@ -1306,6 +1358,7 @@ function App() {
           page === 'contact-care' || page === 'family-workflow') &&
           (isParent || isChild) && (
             <PortalWorkflows
+              client={supabase}
               session={session}
               profile={profile}
               mode={isChild ? 'child' : 'parent'}
@@ -1313,8 +1366,8 @@ function App() {
             />
         )}
         {page === 'doctor-inbox' && isDoctor && <PortalWorkflows client={supabase} session={session} profile={profile} mode="doctor" />}
-
-        {page === 'overview' && (
+        {page === 'analytics' && (isDoctor || isParent) && <AnalyticsDashboard client={supabase} patients={patients} assignments={assignments} role={isDoctor ? 'doctor' : 'parent'} />}
+        {page === 'overview' && !isParent && !isChild && (
           <section className="page-content">
             <div className="welcome-row">
               <div><div className="eyebrow">YOUR WORKSPACE</div><h2>Welcome, {profile.full_name || 'Doctor'}</h2><p>{isAdmin ? 'Monitor platform operations and account governance.' : 'Review assigned patients and coordinate clinician-led care.'}</p></div>
@@ -1477,7 +1530,7 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Clinical assessment</h2><p>Document clinician observations and assessment. Saving creates a draft.</p></div></div>
             <form className="panel form-panel" onSubmit={submitAssessment}>
-              <label>Patient<select required value={clinicalForm.child_id} onChange={e => setClinicalForm({ ...clinicalForm, child_id: e.target.value })}><option value="">Select assigned patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={clinicalForm.child_id} onChange={e => setClinicalForm({ ...clinicalForm, child_id: e.target.value })}><option value="">Select assigned patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name}  -  {p.patient_code}</option>)}</select></label>
               <label>Presenting history<textarea value={clinicalForm.presenting_history} onChange={e => setClinicalForm({ ...clinicalForm, presenting_history: e.target.value })} /></label>
               <label>Developmental history<textarea value={clinicalForm.developmental_history} onChange={e => setClinicalForm({ ...clinicalForm, developmental_history: e.target.value })} /></label>
               <label>Examination notes<textarea value={clinicalForm.examination_notes} onChange={e => setClinicalForm({ ...clinicalForm, examination_notes: e.target.value })} /></label>
@@ -1496,7 +1549,7 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Care plans</h2><p>Create a clinician-authored care plan for an assigned patient.</p></div></div>
             <form className="panel form-panel" onSubmit={submitCarePlan}>
-              <label>Patient<select required value={planForm.child_id} onChange={e => setPlanForm({ ...planForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={planForm.child_id} onChange={e => setPlanForm({ ...planForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name}  -  {p.patient_code}</option>)}</select></label>
               <label>Plan title<input required value={planForm.title} onChange={e => setPlanForm({ ...planForm, title: e.target.value })} /></label>
               <label>Clinical instructions and goals<textarea required value={planForm.instructions} onChange={e => setPlanForm({ ...planForm, instructions: e.target.value })} /></label>
               <div className="form-row"><label>Start date<input type="date" value={planForm.start_date} onChange={e => setPlanForm({ ...planForm, start_date: e.target.value })} /></label><label>Review date<input type="date" value={planForm.review_date} onChange={e => setPlanForm({ ...planForm, review_date: e.target.value })} /></label></div>
@@ -1511,7 +1564,7 @@ function App() {
             <div className="notice warning"><AlertTriangle size={18} /> Medication information must be entered and verified by the treating clinician. NeuroBloom does not recommend drugs or calculate doses.</div>
             <form className="panel form-panel" onSubmit={submitPrescription}>
               <h3>Prescription authoring</h3>
-              <label>Patient<select required value={prescriptionForm.child_id} onChange={e => setPrescriptionForm({ ...prescriptionForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
+              <label>Patient<select required value={prescriptionForm.child_id} onChange={e => setPrescriptionForm({ ...prescriptionForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name}  -  {p.patient_code}</option>)}</select></label>
               <label>Prescription type<select value={prescriptionForm.prescription_type} onChange={e => setPrescriptionForm({ ...prescriptionForm, prescription_type: e.target.value })}><option value="activity">Activity</option><option value="therapy">Therapy</option><option value="medication">Medication</option><option value="other">Other</option></select></label>
               <label>Title<input required value={prescriptionForm.title} onChange={e => setPrescriptionForm({ ...prescriptionForm, title: e.target.value })} /></label>
               {prescriptionForm.prescription_type === 'medication' && <>
@@ -1529,7 +1582,7 @@ function App() {
         {page === 'games' && !isParent && !isChild && (
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Published game catalogue</h2><p>Starter educational cognitive activities. Not validated treatments or diagnostic instruments.</p></div><span className="status-chip">{games.length} published</span></div>
-            <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? 'â€”'}â€“{g.age_max_months ?? 'â€”'} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || 'Use adult supervision and adapt to the childâ€™s needs.'}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: '', game_ids: [g.id] }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
+            <div className="game-grid">{games.map(g => <article className="game-card" key={g.id}><div className="game-category">{g.skill_category}</div><h3>{g.name}</h3><p>{g.description}</p><div className="game-meta">{g.age_min_months ?? ' - '} - {g.age_max_months ?? ' - '} months</div><details><summary>Instructions and safety</summary><p>{g.instructions}</p><p>{g.safety_notes || "Use adult supervision and adapt to the child's needs."}</p><p>Reference: {g.evidence_reference || 'Starter educational activity; no clinical validation claim.'}</p></details>{isDoctor && <button className="small-button" onClick={() => { setSelectedGame(g.id); setAssignmentForm({ ...assignmentForm, game_id: '', game_ids: [g.id] }); setPage('assignments') }}>Assign game <ChevronRight size={14} /></button>}{isAdmin && <button className="small-button" onClick={() => publishGame(g.id, g.is_published)}>{g.is_published ? 'Unpublish' : 'Publish'}</button>}</article>)}</div>
           </section>
         )}
 
@@ -1537,8 +1590,8 @@ function App() {
           <section className="page-content">
             <div className="section-toolbar"><div><h2>Prescribe game activities</h2><p>Assign an activity to a patient under your verified care.</p></div></div>
             <form className="panel form-panel" onSubmit={submitAssignment}>
-              <label>Patient<select required value={assignmentForm.child_id} onChange={e => setAssignmentForm({ ...assignmentForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name} â€” {p.patient_code}</option>)}</select></label>
-              <label>Published game<select required value={assignmentForm.game_id} onChange={e => setAssignmentForm({ ...assignmentForm, game_id: e.target.value })}><option value="">Select activity</option>{games.map(g => <option key={g.id} value={g.id}>{g.game_code} â€” {g.name} ({g.skill_category})</option>)}</select></label>
+              <label>Patient<select required value={assignmentForm.child_id} onChange={e => setAssignmentForm({ ...assignmentForm, child_id: e.target.value })}><option value="">Select patient</option>{patients.map(p => <option key={p.id} value={p.id}>{p.display_name}  -  {p.patient_code}</option>)}</select></label>
+              <label>Published game<select required value={assignmentForm.game_id} onChange={e => setAssignmentForm({ ...assignmentForm, game_id: e.target.value })}><option value="">Select activity</option>{games.map(g => <option key={g.id} value={g.id}>{g.game_code}  -  {g.name} ({g.skill_category})</option>)}</select></label>
               <label>Care plan (optional)<select value={assignmentForm.care_plan_id} onChange={e => setAssignmentForm({ ...assignmentForm, care_plan_id: e.target.value })}><option value="">No linked care plan</option>{carePlans.filter(p => p.child_id === assignmentForm.child_id).map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></label>
               <div className="form-row"><label>Difficulty<select value={assignmentForm.difficulty} onChange={e => setAssignmentForm({ ...assignmentForm, difficulty: e.target.value })}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label><label>Sessions per week<input type="number" min="1" max="14" value={assignmentForm.sessions_per_week} onChange={e => setAssignmentForm({ ...assignmentForm, sessions_per_week: e.target.value })} /></label><label>Session limit (minutes)<input type="number" min="1" max="60" value={assignmentForm.session_limit_minutes} onChange={e => setAssignmentForm({ ...assignmentForm, session_limit_minutes: e.target.value })} /></label></div>
               <div className="form-row"><label>Start date<input type="date" value={assignmentForm.start_date} onChange={e => setAssignmentForm({ ...assignmentForm, start_date: e.target.value })} /></label><label>End date<input type="date" value={assignmentForm.end_date} onChange={e => setAssignmentForm({ ...assignmentForm, end_date: e.target.value })} /></label></div>
@@ -1581,10 +1634,68 @@ function App() {
           <section className="page-content"><h2>Parent progress reports</h2><p className="muted">Review parent-submitted reports and follow-up status.</p><RecordList title="Submitted progress reports" rows={reports} patients={patients} /></section>
         )}
 
-        {page === 'resources' && (
+        {isParent && page === 'overview' && (
           <section className="page-content">
-            <div className="notice warning"><AlertTriangle size={18} /> Resources support professional reference and education. They do not replace current local clinical guidelines, emergency services or professional judgment.</div>
-            <div className="resource-grid">{resources.map(r => <a className="resource-card" key={r.name} href={r.url} target="_blank" rel="noreferrer"><span>{r.region}</span><h3>{r.name} <ExternalLink size={14} /></h3><p>{r.description}</p></a>)}</div>
+            <div className="welcome-row">
+              <div><div className="eyebrow">FAMILY WORKSPACE</div><h2>Welcome, {profile.full_name || 'Parent'}</h2><p>Follow your child's care plan, activities and appointments in one place.</p></div>
+              <span className="status-chip"><span className="status-dot" /> Secure session</span>
+            </div>
+            <div className="stats-grid">
+              {[
+                ['My children', patients.length, Users],
+                ['Active activities', assignments.filter(a => a.status === 'active').length, Gamepad2],
+                ['Appointments', appointments.length, CalendarDays],
+                ['Open concerns', complaints.filter(c => !['closed', 'completed', 'resolved'].includes(c.status)).length, FileText]
+              ].map(([label, value, Icon]) => (
+                <div className="stat-card" key={label}><div className="stat-icon"><Icon size={20} /></div><span>{label}</span><strong>{count(value)}</strong></div>
+              ))}
+            </div>
+            <section className="panel"><p>Use Contact care team to message your child's doctor and Assigned activities to release activities to your child.</p></section>
+          </section>
+        )}
+
+        {isChild && page === 'overview' && (
+          <section className="page-content child-world child-home">
+            <div className="kid-welcome">
+              <div><span className="kid-kicker">YOUR NEUROBLOOM PLAY WORLD</span><h2>Welcome, {profile.full_name || 'superstar'}!</h2><p>Your next little adventure is waiting. Pick an activity that your parent has made ready for you. You can take your time and enjoy each challenge.</p><button className="primary" onClick={() => setPage('games')}>Explore my activities <ChevronRight size={17} /></button></div>
+              <div className="kid-welcome-art" aria-hidden="true">Welcome!</div>
+            </div>
+            <div className="child-home-note"><span>♥</span><div><strong>Every try is a great try.</strong><p>There is no rush and no need to get everything right. Have fun, and take a break whenever you want.</p></div></div>
+          </section>
+        )}
+
+        {isParent && page === 'appointments' && (
+          <section className="page-content"><RecordList title="Appointments" rows={appointments.map(a => ({ ...a, title: (a.appointment_type || 'Appointment') + (a.scheduled_at ? ' - ' + new Date(a.scheduled_at).toLocaleString() : '') }))} patients={patients} /></section>
+        )}
+        {isParent && page === 'careplans' && (
+          <section className="page-content"><RecordList title="Care plans" rows={carePlans} patients={patients} /></section>
+        )}
+        {isParent && page === 'prescriptions' && (
+          <section className="page-content">
+            <ParentPrescriptionList rows={prescriptions} patients={patients} />
+          </section>
+        )}
+        {isParent && page === 'reports' && (
+          <section className="page-content"><RecordList title="Progress reports" rows={reports} patients={patients} /></section>
+        )}
+
+        {page === 'resources' && !isChild && (
+          <section className="page-content">
+            {isParent ? (
+              <>
+                <div className="notice warning"><AlertTriangle size={18} /> If someone is in immediate danger, call emergency services. These contacts do not replace local emergency guidance.</div>
+                <div className="family-safety-grid">
+                  <article className="family-safety-card emergency"><span>INDIA  |  EMERGENCY</span><h2>112</h2><p>Pan-India emergency response number for urgent police, fire or medical assistance.</p><a href="tel:112">Call 112</a><a className="safety-reference" href="https://www.mha.gov.in/emergency-response-support-system-erss" target="_blank" rel="noreferrer">Official emergency information</a></article>
+                  <article className="family-safety-card"><span>CHILD SAFETY</span><h2>1098</h2><p>Child Helpline for children who need care, protection or urgent support.</p><a href="tel:1098">Call 1098</a><a className="safety-reference" href="https://www.wcd.gov.in/offerings/child-helpline-1098" target="_blank" rel="noreferrer">Official Child Helpline information</a></article>
+                  <article className="family-safety-card"><span>FAMILY SAFETY PLAN</span><h2>Trusted contacts</h2><p>Keep a short list of trusted relatives, caregivers and nearby support people accessible to every caregiver.</p><p className="muted">Add your family's own contacts to your phone and share the plan with caregivers.</p></article>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="notice warning"><AlertTriangle size={18} /> Resources support professional reference and education. They do not replace current local clinical guidelines, emergency services or professional judgment.</div>
+                <div className="resource-grid">{resources.map(r => <a className="resource-card" key={r.name} href={r.url} target="_blank" rel="noreferrer"><span>{r.region}</span><h3>{r.name} <ExternalLink size={14} /></h3><p>{r.description}</p></a>)}</div>
+              </>
+            )}
           </section>
         )}
 
@@ -1621,7 +1732,7 @@ function App() {
                   onChange={e => setPatientForm({ ...patientForm, guardian_id: e.target.value })}>
                   <option value="">Select an active parent account</option>
                   {parentAccounts.map(u => <option key={u.id} value={u.id}>
-                    {u.full_name || 'Unnamed parent'} Â· {u.email}
+                    {u.full_name || 'Unnamed parent'}  |  {u.email}
                   </option>)}
                 </select>
               </label>
@@ -1634,7 +1745,7 @@ function App() {
                       v.doctor_id === d.id && v.verification_status === 'verified'
                     )
                   ).map(d => <option key={d.id} value={d.id}>
-                    {d.full_name || 'Doctor'} Â· {d.email}
+                    {d.full_name || 'Doctor'}  |  {d.email}
                   </option>)}
                 </select>
               </label>
@@ -1643,7 +1754,7 @@ function App() {
                   onChange={e => setPatientForm({ ...patientForm, notes: e.target.value })} />
               </label>
               <button className="primary" disabled={busy || !parentAccounts.length}>
-                <Plus size={16} /> {busy ? 'Registeringâ€¦' : 'Register patient'}
+                <Plus size={16} /> {busy ? 'Registering ... ' : 'Register patient'}
               </button>
               {!parentAccounts.length && <p className="muted">No active parent accounts are available. A parent must register first.</p>}
             </form>
@@ -1693,23 +1804,75 @@ function App() {
   )
 }
 
-function Status({ value }) {
-  return <span className={`status-label ${String(value).toLowerCase()}`}>{value || 'unknown'}</span>
-}
-
-function RecordList({ title, rows = [], patients = [] }) {
-  const patientName = id => patients.find(p => p.id === id)?.display_name || id || 'â€”'
+function ParentPrescriptionList({ rows = [], patients = [] }) {
+  const patientName = id => patients.find(p => p.id === id)?.display_name || 'Child'
+  const date = value => value ? new Date(value).toLocaleDateString() : 'Date not recorded'
+  if (!rows.length) return <section className="panel record-panel"><div className="panel-heading"><h3>Prescriptions</h3><span>0 records</span></div><p className="empty-cell">No prescriptions are available for your family yet.</p></section>
   return (
-    <section className="panel record-panel">
-      <div className="panel-heading"><h3>{title}</h3><span>{rows.length} records</span></div>
-      {!rows.length ? <p className="empty-cell">No records available.</p> : rows.map(r => (
-        <div className="record-row" key={r.id}>
-          <div><strong>{r.title || r.subject || r.action || r.specialty || r.game_id || r.parent_summary || r.clinician_assessment || r.name || 'Record'}</strong><span>{patientName(r.child_id)}</span></div>
-          <div><Status value={r.status || r.verification_status || r.completion_status || 'recorded'} /><small>{r.created_at ? new Date(r.created_at).toLocaleDateString() : ''}</small></div>
-        </div>
+    <section className="parent-prescription-list">
+      <div className="panel-heading"><div><h2>Prescriptions and care instructions</h2><p>Review the details shared by your child's care team.</p></div><span>{rows.length} records</span></div>
+      {rows.map(item => (
+        <article className="panel parent-prescription-card" key={item.id}>
+          <div className="prescription-card-heading"><div><span className="prescription-type">{String(item.prescription_type || 'other').replaceAll('_', ' ')}</span><h3>{item.title || 'Prescription'}</h3><p>{patientName(item.child_id)}  |  Created {date(item.created_at)}</p></div><Status value={item.status} /></div>
+          <div className="prescription-instructions"><h4>Instructions</h4><p>{item.instructions || 'No additional instructions were recorded.'}</p></div>
+          {item.prescription_type === 'medication' && (
+            <div className="prescription-medication"><h4>Medication details</h4><dl>
+              {[["Medication", item.medication_name], ["Dosage", item.dosage], ["Route", item.route], ["Frequency", item.frequency], ["Duration", item.duration]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl></div>
+          )}
+          <div className="prescription-footer"><span>Version {item.version || 1}</span>{item.signed_at ? <span>Signed {date(item.signed_at)}</span> : <span className="draft-note">Not signed / issued yet  -  confirm with the treating clinician before acting on a draft.</span>}</div>
+        </article>
       ))}
     </section>
   )
 }
 
+function Status({ value }) {
+  return <span className={`status-label ${String(value).toLowerCase()}`}>{value || 'unknown'}</span>
+}
+
+function RecordList({ title, rows = [], patients = [] }) {
+  const patientName = id => patients.find(p => p.id === id)?.display_name || id || '—'
+
+  return (
+    <section className="panel record-panel">
+      <div className="panel-heading">
+        <h3>{title}</h3>
+        <span>{rows.length} records</span>
+      </div>
+      {!rows.length ? <p className="empty-cell">No records available.</p> : rows.map(r => {
+        const isGameSession = r.completion_status && Object.prototype.hasOwnProperty.call(r, 'attempts')
+        const attempts = Number(r.attempts || 0)
+        const correct = Number(r.correct_responses || 0)
+        const accuracy = attempts > 0 ? Math.round(correct / attempts * 100) : 0
+        const date = r.completed_at || r.started_at || r.created_at
+        const recordTitle = r.title || r.subject || r.action || r.specialty ||
+          r.game_catalog?.name || r.game_id || r.parent_summary ||
+          r.clinician_assessment || r.name || 'Record'
+
+        return (
+          <div className="record-row" key={r.id}>
+            <div>
+              <strong>{recordTitle}</strong>
+              <span>{patientName(r.child_id)}</span>
+              {isGameSession && (
+                <small>
+                  {attempts} attempts · {correct} correct · {accuracy}% accuracy
+                  {' · '}{Number(r.hints_used || 0)} hints
+                  {' · '}{Math.round(Number(r.duration_seconds || 0))} seconds
+                </small>
+              )}
+            </div>
+            <div>
+              <Status value={r.status || r.verification_status || r.completion_status || 'recorded'} />
+              <small>{date ? new Date(date).toLocaleString() : ''}</small>
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
 export default App
+
+

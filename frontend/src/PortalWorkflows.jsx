@@ -1,11 +1,6 @@
-﻿
-import { useEffect, useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
 
-const db = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-)
+import { useEffect, useState } from 'react'
+import GamePlayer from './GamePlayer'
 
 export default function PortalWorkflows({
   client: suppliedClient,
@@ -13,7 +8,7 @@ export default function PortalWorkflows({
   mode,
   view = 'family-workflow'
 }) {
-  const dbClient = suppliedClient || dbClient
+  const dbClient = suppliedClient
   const userId = session?.user?.id
   const isChild = mode === 'child'
 
@@ -25,6 +20,7 @@ export default function PortalWorkflows({
   const [complaints, setComplaints] = useState([])
   const [messages, setMessages] = useState([])
   const [activeComplaint, setActiveComplaint] = useState(null)
+  const [activeGameAssignment, setActiveGameAssignment] = useState(null)
 
   const [childForm, setChildForm] = useState({
     display_name: '',
@@ -102,7 +98,35 @@ export default function PortalWorkflows({
 
       if (linkError) throw linkError
 
-      const ids = (links || []).map(item => item.child_id)
+      let ids = (links || []).map(item => item.child_id)
+
+      // The same parent login can enter the child play portal. Resolve children
+      // through the parent's guardian link, ownership, or explicit link record.
+      if (!ids.length && mode === 'child') {
+        const { data: ownedChildren, error: ownedError } = await dbClient
+          .from('children')
+          .select('id')
+          .eq('created_by', userId)
+        if (ownedError) throw ownedError
+        ids = (ownedChildren || []).map(item => item.id)
+
+        if (!ids.length) {
+          const { data: linkedChildren, error: linkedError } = await dbClient
+            .from('child_accounts')
+            .select('child_id')
+            .eq('linked_by', userId)
+          if (linkedError) throw linkedError
+          ids = (linkedChildren || []).map(item => item.child_id)
+        }
+      }
+      if (!ids.length) {
+        const { data: ownLinks, error: ownLinkError } = await dbClient
+          .from('child_accounts')
+          .select('child_id')
+          .eq('user_id', userId)
+        if (ownLinkError) throw ownLinkError
+        ids = (ownLinks || []).map(item => item.child_id)
+      }
 
       if (!ids.length) {
         setChildren([])
@@ -247,12 +271,13 @@ export default function PortalWorkflows({
   }, [userId, mode, childId])
 
   // --------------------------------------------------
-  // LOAD PRIVATE CONVERSATION
+  // LIVE PRIVATE CHAT: Realtime with polling fallback
   // --------------------------------------------------
 
   useEffect(() => {
     let cancelled = false
     let refreshTimer
+    let channel
 
     async function loadMessages() {
       if (!activeComplaint?.id) {
@@ -267,27 +292,43 @@ export default function PortalWorkflows({
         .order('created_at', { ascending: true })
 
       if (cancelled) return
-
       if (messageError) {
-        setError(
-          'Conversation could not be loaded: ' +
-          messageError.message +
-          (messageError.code ? ' [Code: ' + messageError.code + ']' : '')
-        )
+        setError('Chat refresh failed: ' + messageError.message)
       } else {
         setMessages(data || [])
       }
     }
 
-    loadMessages()
-    refreshTimer = window.setInterval(loadMessages, 4000)
+    if (activeComplaint?.id) {
+      loadMessages()
+      channel = dbClient
+        .channel(`care-chat-${activeComplaint.id}`)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'care_messages',
+          filter: `complaint_id=eq.${activeComplaint.id}`
+        }, payload => {
+          setMessages(current =>
+            current.some(m => m.id === payload.new.id)
+              ? current
+              : [...current, payload.new]
+          )
+        })
+        .subscribe()
+
+      // Fallback if Realtime is not enabled in the Supabase publication.
+      refreshTimer = window.setInterval(loadMessages, 10000)
+    } else {
+      setMessages([])
+    }
 
     return () => {
       cancelled = true
       window.clearInterval(refreshTimer)
+      if (channel) dbClient.removeChannel(channel)
     }
-  }, [activeComplaint?.id])
-
+  }, [dbClient, activeComplaint?.id])
   // --------------------------------------------------
   // REGISTER CHILD
   // --------------------------------------------------
@@ -566,8 +607,16 @@ export default function PortalWorkflows({
   // USER INTERFACE
   // --------------------------------------------------
 
+  if (isChild && activeGameAssignment) {
+    const activeGame = games.find(item => item.id === activeGameAssignment.game_id)
+    if (!activeGame) {
+      return <main className="page-content child-world"><section className="panel"><p>This activity is not available right now.</p><button type="button" className="primary" onClick={() => setActiveGameAssignment(null)}>Back to activities</button></section></main>
+    }
+    return <main className="page-content portal-workspace child-world"><GamePlayer client={dbClient} assignment={activeGameAssignment} game={activeGame} childId={childId} onExit={() => setActiveGameAssignment(null)} /></main>
+  }
+
   return (
-    <main className="page-content">
+    <main className={`page-content portal-workspace ${isChild ? 'child-world' : mode === 'doctor' ? 'doctor-workspace' : 'parent-workspace'}`}>
 
       <div className="section-toolbar">
         <div>
@@ -595,6 +644,13 @@ export default function PortalWorkflows({
         </div>
       </div>
 
+      {isChild && view !== 'contact-care' && (
+        <section className="kid-welcome">
+          <div><span className="kid-kicker">WELCOME TO YOUR PLAY WORLD</span><h2>Ready for a little adventure?</h2><p>Choose one of the activities your family has made ready for you. There is no rush — have fun and take breaks.</p></div>
+          <div className="kid-welcome-art" aria-hidden="true">🌈 ⭐ 🧩</div>
+        </section>
+      )}
+
       {error && (
         <div className="notice warning">
           {error}
@@ -609,15 +665,16 @@ export default function PortalWorkflows({
 
       {/* CHILD SELECTOR */}
 
-      {mode !== 'doctor' && children.length > 0 && (
+      {(mode === 'parent' || isChild) && children.length > 0 && (
         <section className="panel">
           <label>
-            Selected child
+            {isChild ? 'Choose your child profile' : 'Selected child'}
 
             <select
               value={childId}
               onChange={e => {
                 setChildId(e.target.value)
+                setActiveGameAssignment(null)
                 setActiveComplaint(null)
                 setMessages([])
                 setError('')
@@ -701,9 +758,9 @@ export default function PortalWorkflows({
                 }
               </p>
 
-              <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+              <div className="chat-thread" style={{ maxHeight: 360, overflowY: 'auto' }}>
                 {messages.map(message => (
-                  <article className="record-row" key={message.id}>
+                  <article className={`chat-bubble ${message.sender_id === userId ? 'mine' : 'theirs'}`} key={message.id}>
                     <div>
                       <strong>
                         {message.sender_id === userId
@@ -903,11 +960,11 @@ export default function PortalWorkflows({
                   key={assignment.id}
                 >
                   <span className="game-category">
-                    {game?.skill_category || 'Activity'}
+                    {isChild ? '✨ YOUR QUEST' : (game?.skill_category || 'Activity')}
                   </span>
 
                   <h3>
-                    {game?.name || 'Assigned activity'}
+                    {isChild ? ('🌟 ' + (game?.name || 'Your special activity')) : (game?.name || 'Assigned activity')}
                   </h3>
 
                   <p>
@@ -919,7 +976,10 @@ export default function PortalWorkflows({
                   </p>
 
                   {isChild ? (
-                    <p>Ready for you! 🌟</p>
+                    <div className="child-game-launch">
+                      <span className="kid-ready">Ready for you! 🌟</span>
+                      <button type="button" className="primary child-play-button" onClick={() => setActiveGameAssignment(assignment)}>Play this game <span aria-hidden="true">→</span></button>
+                    </div>
                   ) : assignment.parent_released_at ? (
                     <span className="status-label active">
                       Released to child
@@ -1103,7 +1163,7 @@ export default function PortalWorkflows({
                 {messages.map(message => (
                   <article
                     key={message.id}
-                    className="record-row"
+                    className={`chat-bubble ${message.sender_id === userId ? 'mine' : 'theirs'}`}
                   >
                     <div>
                       <strong>
@@ -1197,5 +1257,7 @@ export default function PortalWorkflows({
     </main>
   )
 }
+
+
 
 
